@@ -16,34 +16,90 @@
 
     <p class="error" id="error" role="alert" hidden></p>
 
+    <section class="toolbar">
+      <label class="me">Já jsem
+        <select id="me"><option value="">—</option></select>
+      </label>
+      <button id="suggest" class="primary">🎲 Co mám udělat?</button>
+    </section>
+
+    <section id="suggestion" class="suggestion" hidden>
+      <p class="suggestion-label">Návrh na teď</p>
+      <p class="suggestion-title" id="suggestion-title"></p>
+      <p class="suggestion-meta" id="suggestion-meta"></p>
+      <div class="suggestion-actions">
+        <button id="suggestion-done" class="primary">✓ Hotovo</button>
+        <button id="suggestion-next">Jiný návrh</button>
+        <button id="suggestion-close" class="link">Zavřít</button>
+      </div>
+    </section>
+
     <form id="new-task" autocomplete="off">
       <input id="task-title" type="text" placeholder="Co je potřeba udělat?" maxlength="200" required>
       <div class="row">
         <input id="task-due" type="date" title="Termín">
-        <select id="task-priority" title="Priorita">
-          <option value="low">Nízká</option>
-          <option value="normal" selected>Normální</option>
-          <option value="high">Vysoká</option>
+        <select id="task-repeat" title="Opakování">
+          <option value="">Neopakovat</option>
+          <option value="1d">🔁 Každý den</option>
+          <option value="2d">🔁 Každé 2 dny</option>
+          <option value="3d">🔁 Každé 3 dny</option>
+          <option value="1w">🔁 Každý týden</option>
+          <option value="2w">🔁 Každé 2 týdny</option>
+          <option value="1m">🔁 Každý měsíc</option>
         </select>
-        <button type="submit">Přidat</button>
+      </div>
+      <div class="row">
+        <select id="task-assignee" title="Kdo to udělá"></select>
+        <select id="task-priority" title="Priorita">
+          <option value="low">Nízká priorita</option>
+          <option value="normal" selected>Normální priorita</option>
+          <option value="high">Vysoká priorita</option>
+        </select>
+        <button type="submit" class="primary">Přidat</button>
       </div>
     </form>
 
+    <details class="panel" id="household">
+      <summary>👨‍👩‍👧 Domácnost <span id="member-count"></span></summary>
+      <p class="hint">Přidej všechny, kdo doma pomáhají. Opakované úkoly se mezi nimi budou samy střídat.</p>
+      <ul id="member-list" class="chips"></ul>
+      <form id="new-member" class="row" autocomplete="off">
+        <input id="member-name" type="text" placeholder="Jméno" maxlength="30" required>
+        <button type="submit">Přidat člena</button>
+      </form>
+    </details>
+
+    <details class="panel" id="presets">
+      <summary>✨ Přidat běžné domácí práce</summary>
+      <p class="hint">Zaškrtni, co u vás doma děláte. Úkoly se přidají s opakováním a termíny se rozloží, aby nebylo všechno na jeden den.</p>
+      <ul id="preset-list" class="preset-list"></ul>
+      <div class="row">
+        <button id="preset-all" type="button" class="link">Vybrat vše</button>
+        <button id="preset-add" type="button" class="primary">Přidat vybrané</button>
+      </div>
+    </details>
+
     <nav class="filters" aria-label="Filtr úkolů">
       <button data-filter="all" class="active">Vše</button>
-      <button data-filter="active">Aktivní</button>
+      <button data-filter="today">Na dnes</button>
+      <button data-filter="mine">Moje</button>
       <button data-filter="done">Hotové</button>
       <input id="search" type="search" placeholder="Hledat…">
     </nav>
 
     <ul id="task-list"></ul>
-    <p id="empty" class="empty" hidden>Žádné úkoly. Přidej první nahoře.</p>
+    <p id="empty" class="empty" hidden></p>
 
     <footer>
       <span id="counter"></span>
       <button id="clear-done" class="link">Smazat hotové</button>
     </footer>
   </main>
+
+  <div id="toast" class="toast" hidden>
+    <span id="toast-text"></span>
+    <button id="toast-undo" class="link">Vrátit</button>
+  </div>
 
   <template id="task-template">
     <li class="task">
@@ -53,6 +109,9 @@
         <div class="meta">
           <span class="badge priority"></span>
           <span class="due"></span>
+          <span class="assignee"></span>
+          <span class="repeat"></span>
+          <span class="last"></span>
         </div>
       </div>
       <button class="delete" aria-label="Smazat">✕</button>

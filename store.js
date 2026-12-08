@@ -46,6 +46,13 @@ function createLocalStore() {
       const set = new Set(ids);
       write(read().filter((t) => !set.has(t.id)));
     },
+    async set(id, data) {
+      const items = read();
+      const existing = items.find((t) => t.id === id);
+      write(existing
+        ? items.map((t) => (t.id === id ? { ...t, ...data } : t))
+        : [...items, { ...data, id }]);
+    },
   };
 }
 
@@ -76,6 +83,9 @@ async function createFirebaseStore(config) {
       const batch = fs.writeBatch(db);
       ids.forEach((id) => batch.delete(fs.doc(db, COLLECTION, id)));
       await batch.commit();
+    },
+    async set(id, data) {
+      await fs.setDoc(fs.doc(db, COLLECTION, id), data, { merge: true });
     },
   };
 }

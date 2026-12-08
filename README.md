@@ -45,9 +45,18 @@ Je to zdarma, stačí účet Google.
 
 ## Funkce
 
+### Domácí úkoly
+- **Domácnost** – přidej členy rodiny. Každý si nahoře vybere „Já jsem“ (pamatuje si to jeho prohlížeč).
+- **Opakované úkoly** – denně, každé 2–3 dny, týdně, každé 2 týdny, měsíčně. Po odškrtnutí se úkol sám objeví znovu s novým termínem.
+- **Střídání** – u opakovaného úkolu zvol „🔄 Střídat se“ a po každém splnění ho dostane další člen domácnosti. Nové úkoly dostane ten, kdo jich má nejméně.
+- **Běžné domácí práce** – hotový seznam (nádobí, koš, vysávání, koupelna, prádlo…). Zaškrtneš a přidají se i s opakováním, termíny se rozloží do různých dnů a práce se rozdělí mezi členy.
+- **🎲 Co mám udělat?** – vybere nejnaléhavější úkol pro tebe (po termínu a na dnes mají přednost). Tlačítkem „Jiný návrh“ přejdeš na další.
+- **Vrátit** – po odškrtnutí se na pár vteřin ukáže tlačítko pro vrácení, kdyby šlo o omyl.
+
+### Obecné
 - přidání úkolu s volitelným termínem a prioritou (nízká / normální / vysoká)
 - odškrtnutí hotového úkolu, smazání (✕), úprava názvu dvojklikem (Enter uloží, Esc zruší)
-- filtry Vše / Aktivní / Hotové a hledání podle názvu
+- filtry Vše / Na dnes / Moje / Hotové a hledání podle názvu
 - řazení: nedokončené nahoře, pak podle termínu a priority
 - zvýraznění úkolů po termínu
 - hromadné smazání hotových úkolů
