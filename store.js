@@ -1,0 +1,86 @@
+// Úložiště úkolů. Pokud je vyplněná konfigurace Firebase, úkoly se sdílí
+// přes Firestore se všemi, kdo stránku otevřou. Jinak zůstávají v localStorage.
+import { firebaseConfig } from './firebase-config.js';
+
+const FIREBASE_VERSION = '10.12.2';
+const COLLECTION = 'tasks';
+
+function newId() {
+  return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+}
+
+function createLocalStore() {
+  const KEY = 'ukolnicek.tasks';
+  let listener = () => {};
+
+  const read = () => {
+    try {
+      const data = JSON.parse(localStorage.getItem(KEY));
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  };
+  const write = (tasks) => {
+    localStorage.setItem(KEY, JSON.stringify(tasks));
+    listener(tasks);
+  };
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY) listener(read());
+  });
+
+  return {
+    shared: false,
+    subscribe(cb) {
+      listener = cb;
+      cb(read());
+    },
+    async add(task) {
+      write([...read(), { ...task, id: newId() }]);
+    },
+    async update(id, changes) {
+      write(read().map((t) => (t.id === id ? { ...t, ...changes } : t)));
+    },
+    async remove(ids) {
+      const set = new Set(ids);
+      write(read().filter((t) => !set.has(t.id)));
+    },
+  };
+}
+
+async function createFirebaseStore(config) {
+  const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
+  const { initializeApp } = await import(`${base}/firebase-app.js`);
+  const fs = await import(`${base}/firebase-firestore.js`);
+
+  const db = fs.getFirestore(initializeApp(config));
+  const col = fs.collection(db, COLLECTION);
+
+  return {
+    shared: true,
+    subscribe(cb, onError) {
+      fs.onSnapshot(
+        col,
+        (snap) => cb(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+        onError
+      );
+    },
+    async add(task) {
+      await fs.addDoc(col, task);
+    },
+    async update(id, changes) {
+      await fs.updateDoc(fs.doc(db, COLLECTION, id), changes);
+    },
+    async remove(ids) {
+      const batch = fs.writeBatch(db);
+      ids.forEach((id) => batch.delete(fs.doc(db, COLLECTION, id)));
+      await batch.commit();
+    },
+  };
+}
+
+export async function createStore() {
+  if (!firebaseConfig) return createLocalStore();
+  return createFirebaseStore(firebaseConfig);
+}

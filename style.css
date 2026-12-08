@@ -42,7 +42,16 @@ header h1 {
   font-size: 2.6rem;
   letter-spacing: -0.02em;
 }
-.subtitle { margin: 0.2rem 0 1.5rem; color: var(--muted); }
+.subtitle { margin: 0.2rem 0 0; color: var(--muted); }
+.mode { margin: 0.1rem 0 1.5rem; color: var(--muted); font-size: 0.85rem; }
+.error {
+  background: color-mix(in srgb, var(--overdue) 12%, var(--card));
+  border: 1px solid var(--overdue);
+  color: var(--overdue);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  margin: 0 0 1rem;
+}
 
 input, select, button { font: inherit; color: inherit; }
 

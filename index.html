@@ -11,7 +11,10 @@
     <header>
       <h1>Úkolníček</h1>
       <p class="subtitle" id="summary"></p>
+      <p class="mode" id="mode"></p>
     </header>
+
+    <p class="error" id="error" role="alert" hidden></p>
 
     <form id="new-task" autocomplete="off">
       <input id="task-title" type="text" placeholder="Co je potřeba udělat?" maxlength="200" required>
@@ -56,6 +59,6 @@
     </li>
   </template>
 
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
