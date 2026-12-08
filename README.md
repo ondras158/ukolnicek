@@ -57,7 +57,7 @@ Je to zdarma, stačí účet Google.
 - přidání úkolu s volitelným termínem a prioritou (nízká / normální / vysoká)
 - odškrtnutí hotového úkolu, smazání (✕), úprava názvu dvojklikem (Enter uloží, Esc zruší)
 - filtry Vše / Na dnes / Moje / Hotové a hledání podle názvu
-- řazení: nedokončené nahoře, pak podle termínu a priority
+- řazení: nedokončené nahoře, pak podle priority (vysoká úplně nahoře), pak podle termínu
 - zvýraznění úkolů po termínu
 - hromadné smazání hotových úkolů
 - tmavý režim podle nastavení systému

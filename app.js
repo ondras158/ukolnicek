@@ -147,12 +147,12 @@ function nextMember(current) {
 // ---------- vykreslení ----------
 
 function sorted(items) {
-  // Nedokončené nahoře, pak podle termínu (bez termínu na konec), pak podle priority, pak nejnovější.
+  // Nedokončené nahoře, pak podle priority (vysoká první), pak podle termínu (bez termínu na konec), pak nejnovější.
   const due = (t) => t.due || '9999';
   return [...items].sort((a, b) =>
     (!!a.done - !!b.done) ||
-    (due(a) < due(b) ? -1 : due(a) > due(b) ? 1 : 0) ||
     ((PRIORITY_ORDER[a.priority] ?? 1) - (PRIORITY_ORDER[b.priority] ?? 1)) ||
+    (due(a) < due(b) ? -1 : due(a) > due(b) ? 1 : 0) ||
     ((b.created || 0) - (a.created || 0))
   );
 }
