@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Úkolníček</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Úkolníček</h1>
+      <p class="subtitle" id="summary"></p>
+    </header>
+
+    <form id="new-task" autocomplete="off">
+      <input id="task-title" type="text" placeholder="Co je potřeba udělat?" maxlength="200" required>
+      <div class="row">
+        <input id="task-due" type="date" title="Termín">
+        <select id="task-priority" title="Priorita">
+          <option value="low">Nízká</option>
+          <option value="normal" selected>Normální</option>
+          <option value="high">Vysoká</option>
+        </select>
+        <button type="submit">Přidat</button>
+      </div>
+    </form>
+
+    <nav class="filters" aria-label="Filtr úkolů">
+      <button data-filter="all" class="active">Vše</button>
+      <button data-filter="active">Aktivní</button>
+      <button data-filter="done">Hotové</button>
+      <input id="search" type="search" placeholder="Hledat…">
+    </nav>
+
+    <ul id="task-list"></ul>
+    <p id="empty" class="empty" hidden>Žádné úkoly. Přidej první nahoře.</p>
+
+    <footer>
+      <span id="counter"></span>
+      <button id="clear-done" class="link">Smazat hotové</button>
+    </footer>
+  </main>
+
+  <template id="task-template">
+    <li class="task">
+      <input type="checkbox" class="toggle" aria-label="Hotovo">
+      <div class="body">
+        <span class="title" title="Dvojklikem upravíš"></span>
+        <div class="meta">
+          <span class="badge priority"></span>
+          <span class="due"></span>
+        </div>
+      </div>
+      <button class="delete" aria-label="Smazat">✕</button>
+    </li>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+:root {
+  --bg: #f4f1ea;
+  --card: #fffdf8;
+  --ink: #2b2a28;
+  --muted: #8a857c;
+  --line: #e3ddd1;
+  --accent: #c2512f;
+  --low: #6b8f71;
+  --normal: #5c7a99;
+  --high: #c2512f;
+  --overdue: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1b19;
+    --card: #262522;
+    --ink: #ece8df;
+    --muted: #9a958b;
+    --line: #3a3833;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 3rem 1rem;
+}
+
+.app { width: 100%; max-width: 600px; }
+
+header h1 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 2.6rem;
+  letter-spacing: -0.02em;
+}
+.subtitle { margin: 0.2rem 0 1.5rem; color: var(--muted); }
+
+input, select, button { font: inherit; color: inherit; }
+
+input[type="text"], input[type="date"], input[type="search"], select {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.55rem 0.75rem;
+}
+input:focus, select:focus, button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+#new-task { display: grid; gap: 0.5rem; margin-bottom: 1.25rem; }
+#task-title { width: 100%; font-size: 1.1rem; padding: 0.75rem 0.9rem; }
+.row { display: flex; gap: 0.5rem; }
+.row input, .row select { flex: 1; min-width: 0; }
+
+button[type="submit"] {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.55rem 1.2rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+button[type="submit"]:hover { filter: brightness(1.08); }
+
+.filters { display: flex; gap: 0.35rem; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; }
+.filters button {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.25rem 0.8rem;
+  cursor: pointer;
+  color: var(--muted);
+}
+.filters button.active { border-color: var(--line); background: var(--card); color: var(--ink); }
+#search { margin-left: auto; padding: 0.3rem 0.7rem; width: 10rem; }
+
+#task-list { list-style: none; margin: 0; padding: 0; }
+
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--normal);
+  border-radius: 8px;
+  padding: 0.7rem 0.8rem;
+  margin-bottom: 0.5rem;
+}
+.task[data-priority="low"] { border-left-color: var(--low); }
+.task[data-priority="high"] { border-left-color: var(--high); }
+
+.toggle { margin-top: 0.3rem; width: 1.1rem; height: 1.1rem; accent-color: var(--accent); cursor: pointer; }
+.body { flex: 1; min-width: 0; }
+.title { word-break: break-word; cursor: text; }
+.task.done .title { text-decoration: line-through; color: var(--muted); }
+.task.done { opacity: 0.7; }
+
+.edit-input { width: 100%; padding: 0.2rem 0.4rem; }
+
+.meta { display: flex; gap: 0.6rem; font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+.badge { text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+.task[data-priority="low"] .badge { color: var(--low); }
+.task[data-priority="normal"] .badge { color: var(--normal); }
+.task[data-priority="high"] .badge { color: var(--high); }
+.due.overdue { color: var(--overdue); font-weight: 600; }
+
+.delete {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  opacity: 0;
+}
+.task:hover .delete, .delete:focus-visible { opacity: 1; }
+.delete:hover { color: var(--overdue); }
+@media (hover: none) { .delete { opacity: 1; } }
+
+.empty { text-align: center; color: var(--muted); padding: 2rem 0; }
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-top: 1rem;
+}
+.link { background: none; border: 0; color: var(--muted); cursor: pointer; text-decoration: underline; padding: 0; }
+.link:hover { color: var(--accent); }
+.link:disabled { visibility: hidden; }
