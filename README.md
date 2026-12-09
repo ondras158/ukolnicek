@@ -1,63 +1,63 @@
-# Úkolníček
+# Mise
 
-Jednoduchý seznam úkolů v prohlížeči. Může běžet ve dvou režimech:
+Herní úkolníček pro dva. **Zadavatel** vytváří mise (popis, špendlík na mapě, odměna)
+a **hráčka** je plní. Splněná mise skončí velkou obrazovkou „MISE SPLNĚNA“ s odměnou.
 
-- **Sdílený seznam** – úkoly jsou ve Firebase a všichni, kdo stránku otevřou, vidí stejný seznam. Změny se ostatním ukážou okamžitě.
-- **Jen v prohlížeči** – dokud není vyplněný `firebase-config.js`, ukládají se úkoly do `localStorage` a každý má svůj vlastní seznam.
+## Jak to funguje
+
+- **Role:** při prvním otevření si každý telefon vybere „Jsem hráčka“ nebo „Jsem zadavatel“.
+  Volba se pamatuje v prohlížeči a v patičce jde přepnout. (Nejde o zabezpečení, jen o pohodlí.)
+- **Profil hráčky:** zadavatel klepne na 👤 a vyplní jméno a fotku. Fotka se zmenší a uloží
+  přímo do databáze, není potřeba nic dalšího nastavovat.
+- **Nová mise:** vyber šablonu (🌹 Kup kytku, 🛒 Nákup, ☕ Přines kafe, 💘 Rande, 🍝 Vyzvedni jídlo,
+  📦 Vyzvedni balík, ⭐ Vlastní). Šablona předvyplní název, popis, typ a odměnu, vše jde upravit.
+  Místo vybereš hledáním adresy, klepnutím do mapy („Vybrat na mapě“) nebo „Moje poloha“.
+  Mise může být i bez místa a s termínem.
+- **Mapa:** OpenStreetMap (zdarma, bez klíče). Každý typ mise má vlastní ikonku a barvu špendlíku.
+- **Hráčka:** klepne na špendlík nebo misi v seznamu, může si nechat navigovat (otevře mapy v telefonu)
+  a misi splnit. Zadavatel se to dozví hned (sdílený režim).
 
 ## Spuštění
 
-Stránka používá JavaScriptové moduly, proto ji neotevírej dvojklikem na `index.html`. Spusť ji přes server:
+Stránka používá JavaScriptové moduly, proto ji neotevírej dvojklikem na `index.html`:
 
-- na webu přes GitHub Pages (níže), nebo
-- lokálně: `python -m http.server` ve složce projektu a pak otevřít http://localhost:8000
+- na webu přes GitHub Pages: **Settings → Pages**, *Deploy from a branch*, větev `main`, složka `/ (root)`,
+  nebo
+- lokálně: `python -m http.server` ve složce projektu a pak http://localhost:8000
 
-## Zveřejnění na webu (GitHub Pages)
+Přidáním `?local` za adresu (např. `http://localhost:8000/?local`) se data ukládají jen v prohlížeči.
+Hodí se na zkoušení, aniž bys zasahoval do sdílených misí.
 
-1. V repozitáři otevři **Settings → Pages**.
-2. U *Source* vyber **Deploy from a branch**, pak větev `main` a složku `/ (root)`, a klikni **Save**.
-3. Asi za minutu poběží stránka na `https://<uživatel>.github.io/ukolnicek/`.
+## Sdílení přes Firebase
 
-## Sdílený seznam (Firebase)
+Projekt je napojený na Firebase (`firebase-config.js`). Mise se ukládají do kolekce **`missions`**,
+proto je potřeba jednou upravit pravidla:
 
-Je to zdarma, stačí účet Google.
-
-1. Otevři https://console.firebase.google.com a klikni **Create a project** (Google Analytics můžeš vypnout).
-2. V menu vlevo vyber **Build → Firestore Database → Create database**. Zvol umístění (třeba `eur3`) a **Start in production mode**.
-3. Na kartě **Rules** nahraď pravidla tímto a klikni **Publish**:
+1. Otevři https://console.firebase.google.com → svůj projekt → **Firestore Database → Rules**.
+2. Nahraď pravidla tímto a klikni **Publish**:
 
    ```
    rules_version = '2';
    service cloud.firestore {
      match /databases/{database}/documents {
-       match /tasks/{taskId} {
+       match /missions/{id} {
          allow read, write: if true;
        }
      }
    }
    ```
 
-4. Vrať se na přehled projektu (ikona ozubeného kola → **Project settings**), dole v *Your apps* klikni na ikonu **</>** (Web), zadej název a klikni **Register app**.
-5. Zkopíruj objekt `firebaseConfig`, který se ukáže, a vlož ho do souboru `firebase-config.js` místo `null`.
-6. Commitni a pushni. Na stránce se pak nahoře ukáže „🌐 Sdílený seznam“.
+Pokud chceš mít dál přístupná i stará data z Úkolníčku, přidej vedle stejný blok pro `/tasks/{taskId}`.
 
-> **Pozor:** s těmito pravidly může úkoly číst, přidávat a mazat kdokoli, kdo zná adresu stránky. Pro rodinu nebo kamarády to stačí. Údaje v `firebase-config.js` nejsou tajné, je normální, že jsou vidět.
+> **Pozor:** s těmito pravidly může mise číst a měnit kdokoli, kdo zná adresu stránky. Pro dva lidi
+> to stačí. Údaje v `firebase-config.js` nejsou tajné.
 
-## Funkce
+Když `firebase-config.js` obsahuje `null`, ukládá se všechno jen v prohlížeči.
 
-### Domácí úkoly
-- **Domácnost** – přidej členy rodiny. Každý si nahoře vybere „Já jsem“ (pamatuje si to jeho prohlížeč).
-- **Opakované úkoly** – denně, každé 2–3 dny, týdně, každé 2 týdny, měsíčně. Po odškrtnutí se úkol sám objeví znovu s novým termínem.
-- **Střídání** – u opakovaného úkolu zvol „🔄 Střídat se“ a po každém splnění ho dostane další člen domácnosti. Nové úkoly dostane ten, kdo jich má nejméně.
-- **Běžné domácí práce** – hotový seznam (nádobí, koš, vysávání, koupelna, prádlo…). Zaškrtneš a přidají se i s opakováním, termíny se rozloží do různých dnů a práce se rozdělí mezi členy.
-- **🎲 Co mám udělat?** – vybere nejnaléhavější úkol pro tebe (po termínu a na dnes mají přednost). Tlačítkem „Jiný návrh“ přejdeš na další.
-- **Vrátit** – po odškrtnutí se na pár vteřin ukáže tlačítko pro vrácení, kdyby šlo o omyl.
+## Vývoj
 
-### Obecné
-- přidání úkolu s volitelným termínem a prioritou (nízká / normální / vysoká)
-- odškrtnutí hotového úkolu, smazání (✕), úprava názvu dvojklikem (Enter uloží, Esc zruší)
-- filtry Vše / Na dnes / Moje / Hotové a hledání podle názvu
-- řazení: nedokončené nahoře, pak podle priority (vysoká úplně nahoře), pak podle termínu
-- zvýraznění úkolů po termínu
-- hromadné smazání hotových úkolů
-- tmavý režim podle nastavení systému
+- `missions.js` – typy misí, šablony, řazení (čistá logika, testy: `npm test`)
+- `map.js` – mapa (Leaflet) a hledání adres (Nominatim)
+- `photo.js` – zmenšení fotky
+- `store.js` – úložiště (Firestore / localStorage)
+- `app.js` – obrazovky a ovládání

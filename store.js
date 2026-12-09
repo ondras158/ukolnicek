@@ -1,16 +1,16 @@
-// Úložiště úkolů. Pokud je vyplněná konfigurace Firebase, úkoly se sdílí
-// přes Firestore se všemi, kdo stránku otevřou. Jinak zůstávají v localStorage.
+// Úložiště misí. Pokud je vyplněná konfigurace Firebase, mise se sdílí
+// přes Firestore (kolekce missions). Jinak zůstávají v localStorage.
 import { firebaseConfig } from './firebase-config.js';
 
 const FIREBASE_VERSION = '10.12.2';
-const COLLECTION = 'tasks';
+const COLLECTION = 'missions';
 
 function newId() {
   return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
 }
 
 function createLocalStore() {
-  const KEY = 'ukolnicek.tasks';
+  const KEY = 'ukolnicek.missions';
   let listener = () => {};
 
   const read = () => {
@@ -91,6 +91,8 @@ async function createFirebaseStore(config) {
 }
 
 export async function createStore() {
-  if (!firebaseConfig) return createLocalStore();
+  // ?local v adrese vynutí uložení jen v prohlížeči (hodí se na zkoušení).
+  const forceLocal = new URLSearchParams(location.search).has('local');
+  if (!firebaseConfig || forceLocal) return createLocalStore();
   return createFirebaseStore(firebaseConfig);
 }

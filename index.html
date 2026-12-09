@@ -2,119 +2,174 @@
 <html lang="cs">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Úkolníček</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b14">
+  <title>Mise</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
-  <main class="app">
-    <header>
-      <h1>Úkolníček</h1>
-      <p class="subtitle" id="summary"></p>
-      <p class="mode" id="mode"></p>
+  <!-- Výběr role při prvním spuštění -->
+  <section id="role-screen" class="role-screen" hidden>
+    <h1 class="logo">MISE</h1>
+    <p class="tagline">Kdo drží tenhle telefon?</p>
+    <button class="role-btn" data-role="player">🎮 Jsem hráčka<small>plním mise</small></button>
+    <button class="role-btn" data-role="giver">📋 Jsem zadavatel<small>vytvářím mise</small></button>
+  </section>
+
+  <main class="app" id="app" hidden>
+    <header class="hud">
+      <div class="avatar" id="hud-avatar"><img id="hud-photo" alt="" hidden><span id="hud-initial">?</span></div>
+      <div class="hud-text">
+        <p class="hud-name" id="hud-name">Hráčka</p>
+        <p class="hud-stats"><span class="star">★</span> <span id="hud-done">0</span> splněno · <span id="hud-active">0</span> aktivní</p>
+      </div>
+      <div class="hud-actions giver-only">
+        <button id="open-profile" class="icon-btn" title="Profil hráčky">👤</button>
+      </div>
     </header>
 
     <p class="error" id="error" role="alert" hidden></p>
+    <p class="mode" id="mode"></p>
 
-    <section class="toolbar">
-      <label class="me">Já jsem
-        <select id="me"><option value="">—</option></select>
-      </label>
-      <button id="suggest" class="primary">🎲 Co mám udělat?</button>
+    <div class="map-wrap">
+      <div id="map" class="map"></div>
+      <p id="map-missing" class="map-missing" hidden>Mapu se nepodařilo načíst. Mise níže fungují i bez ní.</p>
+      <div id="pick-banner" class="pick-banner" hidden>
+        <span>📍 Klepni do mapy, kam mise vede</span>
+        <button id="pick-done" class="primary small">Hotovo</button>
+      </div>
+    </div>
+
+    <button id="new-mission" class="primary big giver-only">＋ Nová mise</button>
+
+    <section class="list-section">
+      <h2 class="section-title">Aktivní mise</h2>
+      <ul id="active-list" class="mission-list"></ul>
+      <p id="active-empty" class="empty" hidden></p>
     </section>
 
-    <section id="suggestion" class="suggestion" hidden>
-      <p class="suggestion-label">Návrh na teď</p>
-      <p class="suggestion-title" id="suggestion-title"></p>
-      <p class="suggestion-meta" id="suggestion-meta"></p>
-      <div class="suggestion-actions">
-        <button id="suggestion-done" class="primary">✓ Hotovo</button>
-        <button id="suggestion-next">Jiný návrh</button>
-        <button id="suggestion-close" class="link">Zavřít</button>
-      </div>
-    </section>
-
-    <form id="new-task" autocomplete="off">
-      <input id="task-title" type="text" placeholder="Co je potřeba udělat?" maxlength="200" required>
-      <div class="row">
-        <input id="task-due" type="date" title="Termín">
-        <select id="task-repeat" title="Opakování">
-          <option value="">Neopakovat</option>
-          <option value="1d">🔁 Každý den</option>
-          <option value="2d">🔁 Každé 2 dny</option>
-          <option value="3d">🔁 Každé 3 dny</option>
-          <option value="1w">🔁 Každý týden</option>
-          <option value="2w">🔁 Každé 2 týdny</option>
-          <option value="1m">🔁 Každý měsíc</option>
-        </select>
-      </div>
-      <div class="row">
-        <select id="task-assignee" title="Kdo to udělá"></select>
-        <select id="task-priority" title="Priorita">
-          <option value="low">Nízká priorita</option>
-          <option value="normal" selected>Normální priorita</option>
-          <option value="high">Vysoká priorita</option>
-        </select>
-        <button type="submit" class="primary">Přidat</button>
-      </div>
-    </form>
-
-    <details class="panel" id="household">
-      <summary>👨‍👩‍👧 Domácnost <span id="member-count"></span></summary>
-      <p class="hint">Přidej všechny, kdo doma pomáhají. Opakované úkoly se mezi nimi budou samy střídat.</p>
-      <ul id="member-list" class="chips"></ul>
-      <form id="new-member" class="row" autocomplete="off">
-        <input id="member-name" type="text" placeholder="Jméno" maxlength="30" required>
-        <button type="submit">Přidat člena</button>
-      </form>
+    <details class="list-section done-section" id="done-section">
+      <summary class="section-title">Splněné mise <span id="done-count"></span></summary>
+      <ul id="done-list" class="mission-list"></ul>
+      <button id="clear-done" class="link giver-only">Smazat splněné</button>
     </details>
 
-    <details class="panel" id="presets">
-      <summary>✨ Přidat běžné domácí práce</summary>
-      <p class="hint">Zaškrtni, co u vás doma děláte. Úkoly se přidají s opakováním a termíny se rozloží, aby nebylo všechno na jeden den.</p>
-      <ul id="preset-list" class="preset-list"></ul>
-      <div class="row">
-        <button id="preset-all" type="button" class="link">Vybrat vše</button>
-        <button id="preset-add" type="button" class="primary">Přidat vybrané</button>
-      </div>
-    </details>
-
-    <nav class="filters" aria-label="Filtr úkolů">
-      <button data-filter="all" class="active">Vše</button>
-      <button data-filter="today">Na dnes</button>
-      <button data-filter="mine">Moje</button>
-      <button data-filter="done">Hotové</button>
-      <input id="search" type="search" placeholder="Hledat…">
-    </nav>
-
-    <ul id="task-list"></ul>
-    <p id="empty" class="empty" hidden></p>
-
-    <footer>
-      <span id="counter"></span>
-      <button id="clear-done" class="link">Smazat hotové</button>
+    <footer class="footer">
+      <span id="role-label"></span> · <button id="switch-role" class="link">Přepnout roli</button>
     </footer>
   </main>
 
-  <div id="toast" class="toast" hidden>
-    <span id="toast-text"></span>
-    <button id="toast-undo" class="link">Vrátit</button>
+  <!-- Karta mise -->
+  <dialog id="card" class="sheet">
+    <div class="card-head" id="card-head">
+      <span class="card-icon" id="card-icon"></span>
+      <div>
+        <p class="card-type" id="card-type"></p>
+        <h2 class="card-title" id="card-title"></h2>
+      </div>
+    </div>
+    <p class="card-desc" id="card-desc"></p>
+    <dl class="card-facts">
+      <div id="card-due-row"><dt>Termín</dt><dd id="card-due"></dd></div>
+      <div id="card-place-row"><dt>Místo</dt><dd id="card-place"></dd></div>
+      <div class="reward-row"><dt>Odměna</dt><dd id="card-reward"></dd></div>
+    </dl>
+    <div class="card-actions">
+      <a id="card-nav" class="btn" target="_blank" rel="noopener">🧭 Navigovat</a>
+      <button id="card-complete" class="primary">✓ Splnit misi</button>
+      <button id="card-reopen" class="giver-only" hidden>↺ Vrátit mezi aktivní</button>
+      <button id="card-delete" class="danger giver-only">Smazat</button>
+      <button id="card-close" class="link">Zavřít</button>
+    </div>
+  </dialog>
+
+  <!-- Nová mise -->
+  <dialog id="editor" class="sheet">
+    <form id="editor-form" method="dialog" autocomplete="off">
+      <h2 class="sheet-title">Nová mise</h2>
+      <p class="label">Šablona</p>
+      <div id="preset-grid" class="preset-grid"></div>
+
+      <label class="field">Název mise
+        <input id="m-title" type="text" maxlength="80" required placeholder="Např. Kup kytku">
+      </label>
+      <label class="field">Popis
+        <textarea id="m-desc" rows="3" maxlength="500" placeholder="Co přesně má udělat?"></textarea>
+      </label>
+      <div class="row">
+        <label class="field">Typ
+          <select id="m-type"></select>
+        </label>
+        <label class="field">Termín
+          <input id="m-due" type="date">
+        </label>
+      </div>
+      <label class="field">Odměna
+        <input id="m-reward" type="text" maxlength="120" placeholder="Např. Masáž zad">
+      </label>
+
+      <p class="label">Místo</p>
+      <div class="row">
+        <input id="m-search" type="search" placeholder="Hledat adresu…">
+        <button type="button" id="m-search-btn">Hledat</button>
+      </div>
+      <ul id="m-results" class="results"></ul>
+      <div class="row wrap">
+        <button type="button" id="m-pick">🗺 Vybrat na mapě</button>
+        <button type="button" id="m-locate">📍 Moje poloha</button>
+        <button type="button" id="m-clear-place" class="link">Bez místa</button>
+      </div>
+      <p id="m-place" class="place-info">Místo nevybráno</p>
+
+      <div class="sheet-actions">
+        <button type="button" id="editor-cancel" class="link">Zrušit</button>
+        <button type="submit" class="primary">Zadat misi</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Profil hráčky -->
+  <dialog id="profile" class="sheet">
+    <form id="profile-form" method="dialog" autocomplete="off">
+      <h2 class="sheet-title">Hráčka</h2>
+      <div class="profile-photo">
+        <div class="avatar big"><img id="p-preview" alt="" hidden><span id="p-initial">?</span></div>
+        <label class="btn">📷 Nahrát fotku<input id="p-photo" type="file" accept="image/*" hidden></label>
+      </div>
+      <label class="field">Jméno
+        <input id="p-name" type="text" maxlength="30" required placeholder="Jméno partnerky">
+      </label>
+      <div class="sheet-actions">
+        <button type="button" id="profile-cancel" class="link">Zrušit</button>
+        <button type="submit" class="primary">Uložit</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Mise splněna -->
+  <div id="passed" class="passed" hidden>
+    <div class="passed-inner">
+      <p class="passed-small">mise</p>
+      <p class="passed-big">SPLNĚNA</p>
+      <p class="passed-title" id="passed-title"></p>
+      <p class="passed-reward-label">Odměna</p>
+      <p class="passed-reward" id="passed-reward"></p>
+      <button id="passed-close" class="primary">Pokračovat</button>
+    </div>
   </div>
 
-  <template id="task-template">
-    <li class="task">
-      <input type="checkbox" class="toggle" aria-label="Hotovo">
-      <div class="body">
-        <span class="title" title="Dvojklikem upravíš"></span>
-        <div class="meta">
-          <span class="badge priority"></span>
-          <span class="due"></span>
-          <span class="assignee"></span>
-          <span class="repeat"></span>
-          <span class="last"></span>
-        </div>
+  <div id="toast" class="toast" hidden></div>
+
+  <template id="mission-template">
+    <li class="mission">
+      <span class="m-icon"></span>
+      <div class="m-body">
+        <span class="m-title"></span>
+        <span class="m-meta"></span>
       </div>
-      <button class="delete" aria-label="Smazat">✕</button>
+      <span class="m-reward"></span>
     </li>
   </template>
 
