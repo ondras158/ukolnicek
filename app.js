@@ -181,12 +181,24 @@ function missionItem(m) {
   li.querySelector('.m-icon').textContent = t.icon;
   li.querySelector('.m-title').textContent = m.title;
   const meta = [];
-  if (isGiver() && filter === 'all') meta.push(`👤 ${playerName(playerById(m.playerId))}`);
+  const metaEl = li.querySelector('.m-meta');
+  if (isGiver() && filter === 'all') {
+    const p = playerById(m.playerId);
+    const who = document.createElement('span');
+    who.className = 'm-player';
+    if (p) {
+      who.append(avatarEl(p, 'avatar micro'), document.createTextNode(playerName(p)));
+    } else {
+      who.textContent = '❓ Bez hráče';
+      who.classList.add('none');
+    }
+    metaEl.append(who);
+  }
   meta.push(t.label);
   const due = formatDue(m.due, todayISO());
   if (due && !m.done) meta.push(`⏱ ${due}`);
   if (!hasLocation(m)) meta.push('bez místa');
-  li.querySelector('.m-meta').textContent = meta.join(' · ');
+  metaEl.append(document.createTextNode((metaEl.childNodes.length ? ' · ' : '') + meta.join(' · ')));
   if (m.due && m.due < todayISO() && !m.done) li.classList.add('overdue');
   li.querySelector('.m-reward').textContent = m.reward ? `🎁 ${m.reward}` : '';
   li.addEventListener('click', () => openCard(m.id));
@@ -428,6 +440,7 @@ function openEditor(mission = null) {
   sel.replaceChildren(...options.map((p) => new Option(`${playerName(p)} (${RELATIONS[p.relation].label.toLowerCase()})`, p.id)));
   if (mission) {
     sel.value = mission.playerId;
+    if (sel.selectedIndex < 0 && sel.options.length) sel.selectedIndex = 0; // mise bez hráče
     $('#m-title').value = mission.title || '';
     $('#m-desc').value = mission.description || '';
     typeSelect.value = MISSION_TYPES[mission.type] ? mission.type : 'custom';

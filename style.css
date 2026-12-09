@@ -483,3 +483,17 @@ dialog[open] { animation: sheet-in 0.2s ease-out; }
 .kbd { display: inline-block; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 6px; padding: 0 0.35rem; font-size: 0.85em; }
 .ok-line { color: var(--green); font-weight: 600; margin: 0.3rem 0; }
 .hint { color: var(--muted); font-size: 0.9rem; margin: 0.3rem 0 0.6rem; line-height: 1.45; }
+
+/* malá fotka hráče u mise */
+.avatar.micro {
+  width: 20px;
+  height: 20px;
+  font-size: 0.65rem;
+  border-width: 1px;
+  box-shadow: none;
+  display: inline-grid;
+  vertical-align: -5px;
+  margin-right: 0.3rem;
+}
+.m-player { white-space: nowrap; color: var(--text); }
+.m-player.none { color: var(--yellow); }

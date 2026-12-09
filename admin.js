@@ -35,6 +35,28 @@ function playerLabel(id) {
   return p.deleted ? `${p.name} (smazán${fem(p, '', 'a')})` : p.name;
 }
 
+function playerCell(id) {
+  const td = el('td');
+  const p = players.find((x) => x.id === id);
+  const wrap = el('span', 'm-player');
+  if (p) {
+    const av = el('span', 'avatar micro');
+    if (p.photo) {
+      const img = el('img');
+      img.src = p.photo;
+      img.alt = '';
+      av.append(img);
+    } else {
+      av.textContent = (p.name || '?').charAt(0).toUpperCase();
+    }
+    wrap.append(av, document.createTextNode(playerLabel(id)));
+  } else {
+    wrap.textContent = '❓ Bez hráče';
+  }
+  td.append(wrap);
+  return td;
+}
+
 function renderSummary() {
   const box = $('#summary');
   const cards = players.map((p) => {
@@ -99,7 +121,7 @@ function renderRows() {
     title.append(tt);
     const cells = [
       title,
-      el('td', null, playerLabel(m.playerId)),
+      playerCell(m.playerId),
       el('td', null, formatTime(m.createdAt)),
       el('td', null, m.doneAt ? formatTime(m.doneAt) : '—'),
       el('td', null, formatDuration(durationMs(m))),
