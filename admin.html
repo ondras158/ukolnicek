@@ -33,6 +33,43 @@
       <span id="f-count" class="muted"></span>
     </section>
 
+    <details class="notify-setup" id="notify-setup">
+      <summary>🔔 Upozornění na telefon <span id="ns-state" class="muted"></span></summary>
+      <p class="hint">Upozornění posílá malý bezplatný „odesílač“ na Cloudflare. Nastavuje se jednou, zabere asi 10 minut.</p>
+
+      <h3>1. Vygeneruj klíč</h3>
+      <p class="hint">Klíč je tajný: vlož ho jen do Cloudflare a nikam jinam ho neposílej.</p>
+      <div class="row wrap">
+        <button id="ns-gen" type="button">🔑 Vygenerovat klíč</button>
+        <button id="ns-copy-key" type="button" hidden>Zkopírovat klíč</button>
+      </div>
+      <textarea id="ns-key" rows="3" readonly hidden></textarea>
+
+      <h3>2. Vytvoř odesílač na Cloudflare</h3>
+      <ol class="steps">
+        <li>Založ si zdarma účet na <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">dash.cloudflare.com</a> (karta není potřeba).</li>
+        <li>V menu vlevo otevři <b>Compute (Workers)</b> → <b>Workers &amp; Pages</b> → <b>Create</b> → <b>Start with Hello World!</b>, pojmenuj ho <code>mise-push</code> a klikni <b>Deploy</b>.</li>
+        <li>Klikni <b>Edit code</b>, smaž všechno v souboru <code>worker.js</code>, vlož kód odesílače (tlačítko níže) a klikni <b>Deploy</b>.
+          <div class="row wrap"><button id="ns-copy-code" type="button">📋 Zkopírovat kód odesílače</button></div></li>
+        <li>Vrať se k Workeru → <b>Settings</b> → <b>Variables and Secrets</b> → <b>Add</b>:
+          typ <b>Secret</b>, název <code>VAPID_KEY</code>, hodnota = klíč z kroku 1 → <b>Deploy</b>.</li>
+        <li>Doporučeno: přidej ještě proměnnou typu <b>Text</b> s názvem <code>ALLOWED_ORIGIN</code> a hodnotou <code id="ns-origin"></code>.
+          Odesílač pak nebude poslouchat nikoho jiného.</li>
+        <li>Zkopíruj adresu Workeru (něco jako <code>https://mise-push.tvoje-jmeno.workers.dev</code>).</li>
+      </ol>
+
+      <h3>3. Vlož adresu odesílače</h3>
+      <div class="row">
+        <input id="ns-url" type="url" placeholder="https://mise-push.….workers.dev">
+        <button id="ns-save" type="button" class="primary">Uložit a vyzkoušet</button>
+      </div>
+      <p id="ns-result" class="hint"></p>
+
+      <h3>4. Zapni upozornění na telefonech</h3>
+      <p class="hint">Na každém telefonu otevři Mise (na iPhonu z ikonky na ploše), klepni na 🔔 a pak na „Zapnout upozornění“.</p>
+      <ul id="ns-devices" class="ns-devices"></ul>
+    </details>
+
     <div class="table-wrap">
       <table class="history">
         <thead>

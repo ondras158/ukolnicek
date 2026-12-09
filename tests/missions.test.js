@@ -109,3 +109,29 @@ test('playerStats', () => {
   assert.deepEqual(playerStats(ms, 'a'), { active: 1, done: 2, deleted: 1, avgMs: 120000 });
   assert.deepEqual(playerStats([], 'a'), { active: 0, done: 0, deleted: 0, avgMs: null });
 });
+
+import { mergeSubscription, removeEndpoints, CONFIG_ID, GIVER_ID } from '../missions.js';
+
+test('mergeSubscription: bez duplicit, nejnovější na konci, max 5', () => {
+  const s = (e) => ({ endpoint: e, keys: { p256dh: 'p', auth: 'a' } });
+  assert.deepEqual(mergeSubscription(undefined, s('a')).map((x) => x.endpoint), ['a']);
+  assert.deepEqual(mergeSubscription([s('a'), s('b')], s('a')).map((x) => x.endpoint), ['b', 'a']);
+  const many = ['1', '2', '3', '4', '5'].map(s);
+  assert.deepEqual(mergeSubscription(many, s('6')).map((x) => x.endpoint), ['2', '3', '4', '5', '6']);
+});
+
+test('removeEndpoints', () => {
+  const list = [{ endpoint: 'a' }, { endpoint: 'b' }];
+  assert.deepEqual(removeEndpoints(list, ['a']), [{ endpoint: 'b' }]);
+  assert.deepEqual(removeEndpoints(undefined, ['a']), []);
+});
+
+test('konfigurace a zadavatel nejsou hráči ani mise', () => {
+  const items = [
+    { id: CONFIG_ID, kind: 'config', pushWorker: 'https://x' },
+    { id: GIVER_ID, kind: 'giver', push: [] },
+    { id: 'm', title: 'Kafe' },
+  ];
+  assert.equal(playersFrom(items).length, 0);
+  assert.deepEqual(missionsFrom(items).map((m) => m.id), ['m']);
+});

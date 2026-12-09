@@ -30,6 +30,18 @@ Stránka **`admin.html`** (např. `https://<uživatel>.github.io/ukolnicek/admin
 
 Stránka nemá heslo – kdo zná adresu, historii uvidí.
 
+## Aplikace na ploše a upozornění
+
+- **Na plochu:** iPhone – v Safari *Sdílet → Přidat na plochu*; Android – v Chromu *⋮ → Nainstalovat aplikaci*.
+  Appka pak běží přes celou obrazovku s vlastní ikonkou. Návod je i v appce pod 🔔.
+- **Upozornění:** hráč dostane upozornění na novou misi, zadavatel na splněnou misi. Na iPhonu
+  fungují jen v appce spuštěné z plochy (iOS 16.4+).
+- Upozornění odesílá malý bezplatný **Cloudflare Worker** (kód v `push-worker/`). Nastavení je
+  krok za krokem na stránce `admin.html` v části „🔔 Upozornění na telefon“:
+  vygenerovat klíč → vytvořit Worker a vložit do něj kód → nastavit Secret `VAPID_KEY`
+  (a doporučeně `ALLOWED_ORIGIN`) → vložit adresu Workeru → zapnout upozornění na každém telefonu (🔔).
+- Přes odesílač jde jen název a odměna mise; nic se na něm neukládá.
+
 ## Spuštění
 
 Stránka používá JavaScriptové moduly, proto ji neotevírej dvojklikem na `index.html`:
@@ -74,4 +86,7 @@ Když `firebase-config.js` obsahuje `null`, ukládá se všechno jen v prohlíž
 - `photo.js` – zmenšení fotky
 - `store.js` – úložiště (Firestore / localStorage)
 - `app.js` – obrazovky a ovládání
-- `admin.html`, `admin.js`, `admin.css` – historie
+- `admin.html`, `admin.js`, `admin.css` – historie a nastavení upozornění
+- `push.js`, `sw.js`, `manifest.webmanifest`, `icons/` – aplikace na ploše a příjem upozornění
+- `push-worker/` – odesílač upozornění (Cloudflare Worker). Zdroj je `webpush.js` + `handler.js`,
+  `npm run build:worker` z nich vyrobí `mise-push.js`, který se vkládá do Cloudflare.

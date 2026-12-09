@@ -463,3 +463,23 @@ dialog[open] { animation: sheet-in 0.2s ease-out; }
   text-align: center;
   border: 2px solid #000;
 }
+
+/* ---------- aplikace na ploše a upozornění ---------- */
+
+.hud-actions { display: flex; gap: 0.4rem; }
+.install-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: linear-gradient(90deg, rgba(46, 230, 255, 0.15), rgba(255, 46, 136, 0.15));
+  border: 1px solid rgba(46, 230, 255, 0.4);
+  border-radius: 12px;
+  padding: 0.2rem 0.3rem 0.2rem 0.2rem;
+}
+.install-text { flex: 1; background: none; border: none; justify-content: flex-start; text-align: left; font-size: 0.9rem; }
+.ph-section { border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 0.6rem; margin-top: 0.6rem; }
+.ph-section h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+.steps { margin: 0.3rem 0; padding-left: 1.3rem; line-height: 1.6; }
+.kbd { display: inline-block; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 6px; padding: 0 0.35rem; font-size: 0.85em; }
+.ok-line { color: var(--green); font-weight: 600; margin: 0.3rem 0; }
+.hint { color: var(--muted); font-size: 0.9rem; margin: 0.3rem 0 0.6rem; line-height: 1.45; }

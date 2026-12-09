@@ -104,7 +104,7 @@ export function playersFrom(items) {
 // Mise z dokumentů kolekce. Mise bez playerId patří starému profilu.
 export function missionsFrom(items) {
   return items
-    .filter((d) => !isPlayerDoc(d) && d.id !== LEGACY_PLAYER && d.title)
+    .filter((d) => !d.kind && !isPlayerDoc(d) && d.id !== LEGACY_PLAYER && d.title)
     .map((d) => ({ ...d, playerId: d.playerId || LEGACY_PLAYER }));
 }
 
@@ -147,4 +147,20 @@ export function playerStats(list, playerId) {
     deleted: mine.filter((m) => m.deleted).length,
     avgMs: durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null,
   };
+}
+
+// ---------- upozornění ----------
+
+export const CONFIG_ID = '_config'; // { kind: 'config', pushWorker: 'https://…workers.dev' }
+export const GIVER_ID = '_giver';   // { kind: 'giver', push: [odběry zadavatele] }
+
+// Přidá odběr (bez duplicit podle endpointu), drží nejvýš 5 posledních zařízení.
+export function mergeSubscription(list, sub) {
+  const rest = (list || []).filter((s) => s.endpoint !== sub.endpoint);
+  return [...rest, sub].slice(-5);
+}
+
+export function removeEndpoints(list, endpoints) {
+  const gone = new Set(endpoints);
+  return (list || []).filter((s) => !gone.has(s.endpoint));
 }

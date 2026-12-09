@@ -2,13 +2,18 @@
 import { createStore } from './store.js';
 import {
   RELATIONS, typeOf, playersFrom, missionsFrom, missionStatus, durationMs, formatDuration, playerStats, fem,
+  CONFIG_ID, GIVER_ID,
 } from './missions.js';
+import { fetchPublicKey } from './push.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STATUS_LABEL = { active: 'Aktivní', done: 'Splněno', deleted: 'Smazáno' };
 
 let players = [];
 let missions = [];
+let config = {};
+let giverDoc = {};
+let store;
 
 function formatTime(ts) {
   if (typeof ts !== 'number') return '—';
@@ -113,17 +118,93 @@ function renderRows() {
   $('#f-count').textContent = `${list.length} ${list.length === 1 ? 'mise' : list.length >= 2 && list.length <= 4 ? 'mise' : 'misí'}`;
 }
 
+function devicesLabel(n) {
+  if (!n) return 'zatím žádný telefon';
+  return `${n} ${n === 1 ? 'telefon' : n <= 4 ? 'telefony' : 'telefonů'}`;
+}
+
+function renderNotify() {
+  $('#ns-state').textContent = config.pushWorker ? '· zapnuto ✅' : '· nenastaveno';
+  if (config.pushWorker && !$('#ns-url').value) $('#ns-url').value = config.pushWorker;
+  const rows = [
+    ['📋 Zadavatel', (giverDoc.push || []).length],
+    ...players.filter((p) => !p.deleted).map((p) => [`🎮 ${p.name}`, (p.push || []).length]),
+  ];
+  $('#ns-devices').replaceChildren(...rows.map(([name, n]) => el('li', null, `${name}: ${devicesLabel(n)}`)));
+}
+
 function render() {
   renderSummary();
   renderFilters();
   renderRows();
+  renderNotify();
 }
+
+// ---------- nastavení upozornění ----------
+
+$('#ns-origin').textContent = location.origin;
+
+async function copyText(text, okMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    $('#ns-result').textContent = okMsg;
+  } catch {
+    $('#ns-result').textContent = 'Kopírování se nepovedlo – označ text ručně a zkopíruj ho.';
+  }
+}
+
+$('#ns-gen').addEventListener('click', async () => {
+  if (config.pushWorker && !confirm('Upozornění už běží. Nový klíč znamená, že se v Cloudflare musí vyměnit a všechny telefony znovu zapnout upozornění. Pokračovat?')) return;
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const { kty, crv, x, y, d } = await crypto.subtle.exportKey('jwk', pair.privateKey);
+  const ta = $('#ns-key');
+  ta.value = JSON.stringify({ kty, crv, x, y, d });
+  ta.hidden = false;
+  $('#ns-copy-key').hidden = false;
+  ta.select();
+});
+
+$('#ns-copy-key').addEventListener('click', () => copyText($('#ns-key').value, '🔑 Klíč zkopírován. Vlož ho v Cloudflare jako Secret VAPID_KEY.'));
+
+$('#ns-copy-code').addEventListener('click', async () => {
+  try {
+    const res = await fetch('push-worker/mise-push.js', { cache: 'no-store' });
+    if (!res.ok) throw new Error();
+    await copyText(await res.text(), '📋 Kód odesílače zkopírován. Vlož ho v Cloudflare místo obsahu worker.js.');
+  } catch {
+    window.open('push-worker/mise-push.js', '_blank');
+  }
+});
+
+$('#ns-save').addEventListener('click', async () => {
+  const url = $('#ns-url').value.trim().replace(/\/+$/, '');
+  const out = $('#ns-result');
+  if (!/^https:\/\/[^\s/]+/.test(url)) {
+    out.textContent = 'Zadej celou adresu začínající https://';
+    return;
+  }
+  out.textContent = 'Zkouším spojení…';
+  try {
+    await fetchPublicKey(url);
+  } catch (err) {
+    out.textContent = err instanceof TypeError
+      ? '❌ Odesílač neodpovídá. Zkontroluj adresu a hodnotu ALLOWED_ORIGIN.'
+      : `❌ ${err.message} Zkontroluj, že je nastavený Secret VAPID_KEY a že jsi dal Deploy.`;
+    return;
+  }
+  try {
+    await store.set(CONFIG_ID, { kind: 'config', pushWorker: url });
+    out.textContent = '✅ Odesílač funguje a je uložený. Teď zapni upozornění na telefonech (krok 4).';
+  } catch (err) {
+    console.error(err);
+    out.textContent = '❌ Adresu se nepodařilo uložit. Zkontroluj připojení.';
+  }
+});
 
 $('#f-player').addEventListener('change', renderRows);
 $('#f-status').addEventListener('change', renderRows);
 
 async function start() {
-  let store;
   try {
     store = await createStore();
   } catch (err) {
@@ -134,6 +215,8 @@ async function start() {
   }
   $('#mode').textContent = store.shared ? '🌐 Sdílené mise' : '💾 Jen v tomto prohlížeči';
   store.subscribe((items) => {
+    config = items.find((x) => x.id === CONFIG_ID) || {};
+    giverDoc = items.find((x) => x.id === GIVER_ID) || {};
     players = playersFrom(items);
     missions = missionsFrom(items);
     render();

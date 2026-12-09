@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b0b14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mise">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <title>Mise</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="style.css">
@@ -28,10 +35,16 @@
         <p class="hud-relation" id="hud-relation"></p>
         <p class="hud-stats"><span class="star">★</span> <span id="hud-done">0</span> splněno · <span id="hud-active">0</span> aktivní</p>
       </div>
-      <div class="hud-actions giver-only">
-        <button id="open-players" class="icon-btn" title="Hráči">👥</button>
+      <div class="hud-actions">
+        <button id="open-phone" class="icon-btn" title="Upozornění a aplikace na ploše">🔔</button>
+        <button id="open-players" class="icon-btn giver-only" title="Hráči">👥</button>
       </div>
     </header>
+
+ <div id="install-banner" class="install-banner" hidden>
+      <button id="install-open" class="install-text">📲 Přidej si Mise na plochu a zapni upozornění</button>
+      <button id="install-dismiss" class="link" aria-label="Skrýt">✕</button>
+    </div>
 
     <nav id="player-filter" class="player-filter giver-only" aria-label="Zobrazit mise hráče"></nav>
 
@@ -170,6 +183,47 @@
         <button type="submit" class="primary">Uložit</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Aplikace na ploše a upozornění -->
+  <dialog id="phone" class="sheet">
+    <h2 class="sheet-title">📲 Telefon</h2>
+
+    <section id="ph-install" class="ph-section">
+      <h3>1. Přidat na plochu</h3>
+      <div id="ph-install-ios" hidden>
+        <ol class="steps">
+          <li>Otevři tuhle stránku v <b>Safari</b>.</li>
+          <li>Klepni na <b>Sdílet</b> <span class="kbd">⬆︎</span> (dole uprostřed nebo vpravo nahoře).</li>
+          <li>Vyber <b>Přidat na plochu</b> a potvrď <b>Přidat</b>.</li>
+          <li>Pak spusť Mise <b>z ikonky na ploše</b> a vrať se sem (🔔).</li>
+        </ol>
+      </div>
+      <div id="ph-install-android" hidden>
+        <button id="ph-install-btn" class="primary" hidden>📲 Nainstalovat aplikaci</button>
+        <ol class="steps" id="ph-install-android-steps">
+          <li>Otevři tuhle stránku v <b>Chromu</b>.</li>
+          <li>Klepni na <b>⋮</b> vpravo nahoře.</li>
+          <li>Vyber <b>Nainstalovat aplikaci</b> (nebo <b>Přidat na plochu</b>).</li>
+        </ol>
+      </div>
+      <p id="ph-installed" class="ok-line" hidden>✅ Mise běží jako aplikace z plochy.</p>
+    </section>
+
+    <section class="ph-section">
+      <h3 id="ph-notify-title">2. Upozornění</h3>
+      <p id="ph-notify-text" class="hint"></p>
+      <p id="ph-notify-status" class="ok-line" hidden></p>
+      <div class="row wrap">
+        <button id="ph-enable" class="primary" hidden>🔔 Zapnout upozornění</button>
+        <button id="ph-test" hidden>Poslat zkušební</button>
+        <button id="ph-disable" class="link" hidden>Vypnout na tomto telefonu</button>
+      </div>
+    </section>
+
+    <div class="sheet-actions">
+      <button type="button" id="phone-close" class="link">Zavřít</button>
+    </div>
   </dialog>
 
   <!-- Mise splněna -->

@@ -2,12 +2,17 @@ import { createStore } from './store.js';
 import { createMap, searchAddress } from './map.js';
 import { resizeImage } from './photo.js';
 import {
+  isStandalone, isIos, pushSupported, permission, registerServiceWorker, currentSubscription,
+  subscribe, unsubscribe, sendNotification,
+} from './push.js';
+import {
   MISSION_TYPES, PRESETS, RELATIONS, typeOf, sortMissions, stats, navUrl, formatDue, todayISO,
-  hasLocation, playersFrom, missionsFrom, fem,
+  hasLocation, playersFrom, missionsFrom, fem, CONFIG_ID, GIVER_ID, mergeSubscription, removeEndpoints,
 } from './missions.js';
 
 const ROLE_KEY = 'ukolnicek.role';
 const FILTER_KEY = 'ukolnicek.filter';
+const INSTALL_DISMISS_KEY = 'ukolnicek.installDismissed';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -15,6 +20,9 @@ let store;
 let map = null;
 let allMissions = []; // včetně smazaných
 let players = [];
+let config = {}; // dokument _config (adresa odesílače upozornění)
+let giverDoc = {}; // dokument _giver (odběry zadavatele)
+let installPrompt = null; // Android: událost beforeinstallprompt
 let loaded = false;
 // role: 'giver' | 'player:<id>' | null
 let role = localStorage.getItem(ROLE_KEY);
@@ -306,6 +314,11 @@ $('#card-complete').addEventListener('click', () => {
   celebrated.add(m.id);
   showPassed(m);
   run(store.update(m.id, { done: true, doneAt: Date.now() }));
+  const p = playerById(m.playerId);
+  notify(GIVER_ID, giverDoc.push, {
+    title: `★ ${playerName(p)} ${fem(p, 'splnil', 'splnila')} misi`,
+    body: m.reward ? `${m.title} · odměna: ${m.reward}` : m.title,
+  });
 });
 
 $('#card-reopen').addEventListener('click', () => {
@@ -510,6 +523,11 @@ $('#editor-form').addEventListener('submit', (e) => {
   closeEditor();
   run(store.add(mission));
   toast(`🎯 Mise zadána → ${playerName(playerById(playerId))}`);
+  const p = playerById(playerId);
+  notify(p?.id, p?.push, {
+    title: '🎯 Nová mise',
+    body: mission.reward ? `${mission.title} · odměna: ${mission.reward}` : mission.title,
+  });
 });
 
 // ---------- hráči ----------
@@ -620,9 +638,157 @@ $('#profile-delete').addEventListener('click', () => {
   backToPlayers();
 });
 
+// ---------- upozornění a aplikace na ploše ----------
+
+const appUrl = () => new URL('./', location.href).href;
+
+// Dokument, do kterého patří odběry tohoto telefonu.
+function myPushDocId() {
+  return isGiver() ? GIVER_ID : myPlayerId();
+}
+
+function myPushList() {
+  return isGiver() ? giverDoc.push : playerById(myPlayerId())?.push;
+}
+
+// Pošle upozornění na všechna zařízení dokumentu docId a uklidí neplatné odběry.
+async function notify(docId, subs, message) {
+  if (!config.pushWorker || !docId || !subs?.length) return;
+  try {
+    const gone = await sendNotification(config.pushWorker, subs, { ...message, url: appUrl() });
+    if (gone.length) run(store.set(docId, { push: removeEndpoints(subs, gone) }));
+  } catch (err) {
+    console.warn('Upozornění se nepodařilo odeslat', err);
+  }
+}
+
+let mySubEndpoint = null;
+
+async function renderPhone() {
+  const standalone = isStandalone();
+  const ios = isIos();
+  $('#ph-install').hidden = false;
+  $('#ph-installed').hidden = !standalone;
+  $('#ph-install-ios').hidden = standalone || !ios;
+  $('#ph-install-android').hidden = standalone || ios;
+  $('#ph-install-btn').hidden = !installPrompt;
+  $('#ph-install-android-steps').hidden = !!installPrompt;
+
+  const text = $('#ph-notify-text');
+  const status = $('#ph-notify-status');
+  const show = (enable, test, disable) => {
+    $('#ph-enable').hidden = !enable;
+    $('#ph-test').hidden = !test;
+    $('#ph-disable').hidden = !disable;
+  };
+  status.hidden = true;
+  const who = isGiver() ? 'Přijde ti upozornění, když někdo splní misi.' : 'Přijde ti upozornění, když dostaneš novou misi.';
+
+  if (!config.pushWorker) {
+    text.textContent = isGiver()
+      ? 'Upozornění ještě nejsou nastavená. Nastavíš je na stránce 📜 Historie v části „Upozornění“.'
+      : 'Upozornění ještě nejsou nastavená. Až je zadavatel zapne, vrať se sem.';
+    return show(false, false, false);
+  }
+  if (ios && !standalone) {
+    text.textContent = 'Na iPhonu fungují upozornění jen v aplikaci z plochy. Nejdřív si Mise přidej na plochu (bod 1) a otevři je z ikonky.';
+    return show(false, false, false);
+  }
+  if (!pushSupported()) {
+    text.textContent = 'Tento prohlížeč upozornění neumí. Zkus Chrome (Android) nebo Safari (iPhone).';
+    return show(false, false, false);
+  }
+  if (permission() === 'denied') {
+    text.textContent = 'Upozornění jsou pro Mise zakázaná v nastavení telefonu. Povol je v Nastavení → Oznámení → Mise (iPhone) nebo v nastavení webu v Chromu (Android).';
+    return show(false, false, false);
+  }
+  const sub = await currentSubscription().catch(() => null);
+  mySubEndpoint = sub?.endpoint || null;
+  const saved = !!mySubEndpoint && (myPushList() || []).some((x) => x.endpoint === mySubEndpoint);
+  if (saved && permission() === 'granted') {
+    text.textContent = who;
+    status.textContent = '✅ Upozornění jsou na tomto telefonu zapnutá.';
+    status.hidden = false;
+    return show(false, true, true);
+  }
+  text.textContent = who;
+  return show(true, false, false);
+}
+
+function openPhone() {
+  renderPhone();
+  openDialog($('#phone'));
+}
+
+$('#open-phone').addEventListener('click', openPhone);
+$('#install-open').addEventListener('click', openPhone);
+$('#phone-close').addEventListener('click', () => $('#phone').close());
+
+$('#ph-enable').addEventListener('click', async () => {
+  const docId = myPushDocId();
+  if (!docId) return;
+  $('#ph-enable').disabled = true;
+  try {
+    const sub = await subscribe(config.pushWorker);
+    const data = { push: mergeSubscription(myPushList(), sub) };
+    if (docId === GIVER_ID) data.kind = 'giver';
+    await store.set(docId, data);
+    toast('🔔 Upozornění zapnutá');
+  } catch (err) {
+    toast(err.message || 'Upozornění se nepodařilo zapnout.');
+  } finally {
+    $('#ph-enable').disabled = false;
+    renderPhone();
+  }
+});
+
+$('#ph-test').addEventListener('click', async () => {
+  const mine = (myPushList() || []).filter((x) => x.endpoint === mySubEndpoint);
+  await notify(myPushDocId(), mine, { title: '🎯 Zkušební upozornění', body: 'Funguje to! Takhle ti přijde nová zpráva.' });
+  toast('Odesláno, za chvilku by mělo cinknout.');
+});
+
+$('#ph-disable').addEventListener('click', async () => {
+  const endpoint = await unsubscribe().catch(() => null);
+  if (endpoint) run(store.set(myPushDocId(), { push: removeEndpoints(myPushList(), [endpoint]) }));
+  toast('Upozornění na tomto telefonu vypnutá.');
+  setTimeout(renderPhone, 300);
+});
+
+$('#ph-install-btn').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice.catch(() => null);
+  installPrompt = null;
+  renderPhone();
+});
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  updateInstallBanner();
+});
+
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  updateInstallBanner();
+});
+
+function updateInstallBanner() {
+  const dismissed = localStorage.getItem(INSTALL_DISMISS_KEY) === '1';
+  $('#install-banner').hidden = dismissed || isStandalone();
+}
+
+$('#install-dismiss').addEventListener('click', () => {
+  localStorage.setItem(INSTALL_DISMISS_KEY, '1');
+  updateInstallBanner();
+});
+
 // ---------- start ----------
 
 function onData(items) {
+  config = items.find((x) => x.id === CONFIG_ID) || {};
+  giverDoc = items.find((x) => x.id === GIVER_ID) || {};
   const nextPlayers = playersFrom(items);
   const next = missionsFrom(items);
 
@@ -645,6 +811,8 @@ function onData(items) {
   else if (!isGiver() && !myPlayerId()) renderRoleScreen();
   else if (myPlayerId() && !activePlayers().some((p) => p.id === myPlayerId())) applyRole();
   else render();
+  updateInstallBanner();
+  if ($('#phone').open) renderPhone();
 }
 
 async function start() {
@@ -655,6 +823,7 @@ async function start() {
     return;
   }
   $('#mode').textContent = store.shared ? '🌐 Sdílené mise' : '💾 Jen v tomto prohlížeči';
+  registerServiceWorker();
   store.subscribe(onData, (err) => showError('Mise se nepodařilo načíst. Zkontroluj pravidla Firestore (viz README).', err));
 }
 

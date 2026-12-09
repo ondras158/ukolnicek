@@ -51,3 +51,12 @@
   .history td small { display: inline; margin-left: 0.4rem; }
   .h-title small { display: block !important; margin: 0 !important; }
 }
+
+.notify-setup { background: var(--panel); border-radius: var(--radius); padding: 0.8rem 1rem; border-left: 4px solid var(--cyan); }
+.notify-setup summary { cursor: pointer; font-weight: 800; font-size: 1.05rem; }
+.notify-setup h3 { margin: 1rem 0 0.3rem; font-size: 0.95rem; color: var(--cyan); }
+.notify-setup textarea { font-family: ui-monospace, monospace; font-size: 0.8rem; margin-top: 0.4rem; }
+.notify-setup code { background: var(--panel-2); padding: 0.05rem 0.35rem; border-radius: 5px; font-size: 0.85em; }
+.notify-setup a { color: var(--cyan); }
+.notify-setup .row { margin-top: 0.4rem; }
+.ns-devices { margin: 0.3rem 0 0; padding-left: 1.2rem; line-height: 1.6; }
