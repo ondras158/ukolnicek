@@ -319,7 +319,10 @@ function fillCard(m) {
   const url = navUrl(m);
   $('#card-nav').hidden = !url || m.done;
   if (url) $('#card-nav').href = url;
-  $('#card-complete').hidden = !!m.done || m.playerId !== me;
+  // Splnit může ten, pro koho mise je, a taky ten, kdo ji zadal (uzná ji za něj).
+  const forMe = m.playerId === me;
+  $('#card-complete').hidden = !!m.done || !(forMe || canManage(m));
+  $('#card-complete').textContent = forMe ? '✓ Splnit misi' : '✓ Uznat splnění';
   $('#card-reopen').hidden = !m.done || !canManage(m);
   $('#card-edit').hidden = !canManage(m);
   $('#card-delete').hidden = !canManage(m);
@@ -389,9 +392,22 @@ $('#card-complete').addEventListener('click', () => {
   if (!m) return;
   $('#card').close();
   celebrated.add(m.id);
-  showPassed(m);
-  run(store.update(m.id, { done: true, doneAt: Date.now() }));
+  const me = myPlayerId();
   const p = playerById(m.playerId);
+  run(store.update(m.id, { done: true, doneAt: Date.now(), doneBy: me || null }));
+  if (m.playerId !== me) {
+    // Zadavatel uznal misi za hráče – hráč dostane upozornění.
+    const meP = playerById(me);
+    toast(`✓ Mise uznána – připsáno ${playerName(p)}`);
+    if (p) {
+      notify(p.id, p.push, {
+        title: `★ ${playerName(meP)} ti ${fem(meP, 'uznal', 'uznala')} misi`,
+        body: m.reward ? `${m.title} · odměna: ${m.reward}` : m.title,
+      });
+    }
+    return;
+  }
+  showPassed(m);
   const creator = playerById(m.createdBy);
   if (creator && creator.id !== m.playerId) {
     notify(creator.id, creator.push, {
@@ -404,7 +420,7 @@ $('#card-complete').addEventListener('click', () => {
 $('#card-reopen').addEventListener('click', () => {
   const id = openId;
   $('#card').close();
-  run(store.update(id, { done: false, doneAt: null }));
+  run(store.update(id, { done: false, doneAt: null, doneBy: null }));
 });
 
 // Mazání je „měkké“: mise zmizí z appky, ale zůstane v historii (admin.html).
@@ -1040,6 +1056,10 @@ function onData(items) {
         celebrated.add(m.id);
         const p = nextPlayers.find((x) => x.id === m.playerId);
         toast(`★ ${playerName(p)} ${fem(p, 'splnil', 'splnila')} misi „${m.title}“`);
+      } else if (before && !before.done && m.done && !celebrated.has(m.id) && m.playerId === myPlayerId() && m.doneBy && m.doneBy !== myPlayerId()) {
+        celebrated.add(m.id);
+        const by = nextPlayers.find((x) => x.id === m.doneBy);
+        toast(`★ ${playerName(by)} ti ${fem(by, 'uznal', 'uznala')} misi „${m.title}“`);
       }
     });
   }

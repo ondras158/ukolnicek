@@ -133,6 +133,10 @@ function renderRows() {
     const status = el('td');
     status.append(el('span', `status ${st}`, STATUS_LABEL[st]));
     if (st === 'deleted' && m.deletedAt) status.append(el('small', null, formatTime(m.deletedAt)));
+    if (st === 'done' && m.doneBy && m.doneBy !== m.playerId) {
+      const by = players.find((x) => x.id === m.doneBy);
+      if (by) status.append(el('small', null, `${fem(by, 'uznal', 'uznala')} ${by.name}`));
+    }
     cells.push(status);
     const labels = ['', 'Pro koho', 'Zadal', 'Zadáno', 'Splněno', 'Doba', 'Odměna', 'Stav'];
     cells.forEach((c, i) => { if (labels[i]) c.dataset.label = labels[i]; });
