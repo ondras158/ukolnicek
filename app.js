@@ -324,8 +324,15 @@ function renderChecklist(m, list) {
   if (!list) return;
   const checked = new Set(m.checked || []);
   const done = list.items.filter((it) => checked.has(listKey(it))).length;
-  $('#card-list-count').textContent = `${done}/${list.items.length}`;
-  $('#card-list-items').replaceChildren(...list.items.map((it) => {
+  const left = list.items.length - done;
+  $('#card-list-count').textContent = left && done ? `${done}/${list.items.length} · zbývá ${left}` : `${done}/${list.items.length}`;
+  // Nejdřív to, co zbývá; odškrtnuté na konec (pořadí uvnitř skupin zůstává).
+  const ordered = [
+    ...list.items.filter((it) => !checked.has(listKey(it))),
+    ...list.items.filter((it) => checked.has(listKey(it))),
+  ];
+  const ul = $('#card-list-items');
+  ul.replaceChildren(...ordered.map((it) => {
     const key = listKey(it);
     const li = document.createElement('li');
     const label = document.createElement('label');
@@ -346,7 +353,15 @@ function renderChecklist(m, list) {
     li.append(label);
     return li;
   }));
+  updateListFade();
 }
+
+// Ztmavený spodní okraj, dokud jsou pod seznamem další položky.
+function updateListFade() {
+  const ul = $('#card-list-items');
+  ul.classList.toggle('more', ul.scrollHeight - ul.scrollTop - ul.clientHeight > 4);
+}
+$('#card-list-items').addEventListener('scroll', updateListFade, { passive: true });
 
 function openCard(id) {
   const m = allMissions.find((x) => x.id === id);
@@ -355,6 +370,7 @@ function openCard(id) {
   fillCard(m);
   if (hasLocation(m)) map?.focus(m.lat, m.lng);
   openDialog($('#card'));
+  updateListFade(); // rozměry seznamu jsou známé až po otevření
 }
 
 $('#card').addEventListener('close', () => { openId = null; });
