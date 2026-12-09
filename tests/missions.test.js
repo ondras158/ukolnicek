@@ -135,3 +135,40 @@ test('konfigurace a zadavatel nejsou hráči ani mise', () => {
   assert.equal(playersFrom(items).length, 0);
   assert.deepEqual(missionsFrom(items).map((m) => m.id), ['m']);
 });
+
+import { parseList, listKey } from '../missions.js';
+
+test('parseList: čárky bez mezer z telefonu', () => {
+  const r = parseList('Plienky,ovocie,zelenina,chleba,jogurt,sunka,parky,mm');
+  assert.equal(r.items.length, 8);
+  assert.equal(r.items[0], 'Plienky');
+  assert.equal(r.items[1], 'ovocie');
+  assert.equal(r.intro, '');
+});
+
+test('parseList: řádky, odrážky a prázdné řádky', () => {
+  const r = parseList('Nákup na víkend:\n- mléko\n• rohlíky 10 ks\n\n* máslo');
+  assert.equal(r.intro, 'Nákup na víkend:');
+  assert.deepEqual(r.items, ['mléko', 'rohlíky 10 ks', 'máslo']);
+});
+
+test('parseList: středníky', () => {
+  assert.deepEqual(parseList('mléko; chleba; máslo').items, ['mléko', 'chleba', 'máslo']);
+});
+
+test('parseList: obyčejná věta není seznam', () => {
+  assert.equal(parseList('Zastav se v květinářství a vyber kytku, která se ti líbí.'), null);
+  assert.equal(parseList('Vyzvedni kafe a dones ho do cíle. Nesmí vychladnout!'), null);
+  assert.equal(parseList('Přijď v sedm, vezmi si bundu, bude zima a půjdeme pěšky přes celé město'), null);
+  assert.equal(parseList(''), null);
+  assert.equal(parseList('jen jedna věc'), null);
+});
+
+test('parseList: dva řádky jsou seznam, dvě čárky ne', () => {
+  assert.deepEqual(parseList('mléko\nchleba').items, ['mléko', 'chleba']);
+  assert.equal(parseList('mléko, chleba'), null);
+});
+
+test('listKey ignoruje velikost písmen a mezery', () => {
+  assert.equal(listKey('  Chleba '), listKey('chleba'));
+});

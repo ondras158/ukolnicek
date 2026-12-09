@@ -90,6 +90,10 @@
       </div>
     </div>
     <p class="card-desc" id="card-desc"></p>
+    <div class="card-list" id="card-list" hidden>
+      <p class="card-list-head"><span>📝 Seznam</span><span id="card-list-count"></span></p>
+      <ul id="card-list-items"></ul>
+    </div>
     <dl class="card-facts">
       <div id="card-due-row"><dt>Termín</dt><dd id="card-due"></dd></div>
       <div id="card-place-row"><dt>Místo</dt><dd id="card-place"></dd></div>
@@ -119,7 +123,7 @@
         <input id="m-title" type="text" maxlength="80" required placeholder="Např. Kup kytku">
       </label>
       <label class="field">Popis
-        <textarea id="m-desc" rows="3" maxlength="500" placeholder="Co přesně má udělat?"></textarea>
+        <textarea id="m-desc" rows="4" maxlength="1000" placeholder="Co přesně má udělat? Seznam (třeba nákup) piš po řádcích nebo odděl čárkami – hráč si ho bude odškrtávat."></textarea>
       </label>
       <div class="row">
         <label class="field">Typ

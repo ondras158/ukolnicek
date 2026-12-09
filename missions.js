@@ -164,3 +164,34 @@ export function removeEndpoints(list, endpoints) {
   const gone = new Set(endpoints);
   return (list || []).filter((s) => !gone.has(s.endpoint));
 }
+
+// ---------- seznam v popisu (např. nákup) ----------
+
+const BULLET = /^\s*(?:[-*•·–]|\d+[.)])\s*/;
+
+// Rozpozná v popisu seznam položek. Vrací { intro, items } nebo null, když je to obyčejný text.
+// Seznam = aspoň 2 řádky (s odrážkami nebo bez), nebo aspoň 3 krátké položky oddělené čárkou/středníkem.
+export function parseList(text) {
+  if (!text || !text.trim()) return null;
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length >= 2) {
+    let intro = '';
+    if (lines[0].endsWith(':') && !BULLET.test(lines[0])) intro = lines.shift();
+    const items = lines.map((l) => l.replace(BULLET, '').trim()).filter(Boolean);
+    if (items.length >= 2 || (intro && items.length >= 1)) return { intro, items };
+    return null;
+  }
+  const one = lines[0];
+  const m = one.match(/^([^:]{1,60}):\s*(.+)$/);
+  const intro = m ? m[1].trim() + ':' : '';
+  const rest = m ? m[2] : one;
+  const parts = rest.split(/\s*[,;]\s*/).map((p) => p.replace(BULLET, '').trim()).filter(Boolean);
+  const short = parts.every((p) => p.length <= 30 && p.split(/\s+/).length <= 4);
+  if (parts.length >= 3 && short) return { intro, items: parts };
+  return null;
+}
+
+// Klíč položky pro uložení odškrtnutí (nezávislý na pořadí a velikosti písmen).
+export function listKey(item) {
+  return item.trim().toLowerCase().replace(/\s+/g, ' ');
+}

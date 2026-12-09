@@ -7,7 +7,7 @@ import {
 } from './push.js';
 import {
   MISSION_TYPES, PRESETS, RELATIONS, typeOf, sortMissions, stats, navUrl, formatDue, todayISO,
-  hasLocation, playersFrom, missionsFrom, fem, CONFIG_ID, GIVER_ID, mergeSubscription, removeEndpoints,
+  hasLocation, playersFrom, missionsFrom, fem, parseList, listKey, CONFIG_ID, GIVER_ID, mergeSubscription, removeEndpoints,
 } from './missions.js';
 
 const ROLE_KEY = 'ukolnicek.role';
@@ -198,6 +198,11 @@ function missionItem(m) {
   const due = formatDue(m.due, todayISO());
   if (due && !m.done) meta.push(`⏱ ${due}`);
   if (!hasLocation(m)) meta.push('bez místa');
+  const list = parseList(m.description);
+  if (list) {
+    const checked = new Set(m.checked || []);
+    meta.push(`☑ ${list.items.filter((it) => checked.has(listKey(it))).length}/${list.items.length}`);
+  }
   metaEl.append(document.createTextNode((metaEl.childNodes.length ? ' · ' : '') + meta.join(' · ')));
   if (m.due && m.due < todayISO() && !m.done) li.classList.add('overdue');
   li.querySelector('.m-reward').textContent = m.reward ? `🎁 ${m.reward}` : '';
@@ -295,8 +300,11 @@ function fillCard(m) {
   if (m.done) typeLine.push(fem(p, 'splnil', 'splnila'));
   $('#card-type').textContent = typeLine.join(' · ');
   $('#card-title').textContent = m.title;
-  $('#card-desc').textContent = m.description || '';
-  $('#card-desc').hidden = !m.description;
+  const list = parseList(m.description);
+  const descText = list ? list.intro : (m.description || '');
+  $('#card-desc').textContent = descText;
+  $('#card-desc').hidden = !descText;
+  renderChecklist(m, list);
   $('#card-due').textContent = formatDue(m.due, todayISO());
   $('#card-due-row').hidden = !m.due;
   $('#card-place').textContent = m.place || (hasLocation(m) ? 'Na mapě' : '');
@@ -307,6 +315,37 @@ function fillCard(m) {
   if (url) $('#card-nav').href = url;
   $('#card-complete').hidden = !!m.done;
   $('#card-reopen').hidden = !m.done || !isGiver();
+}
+
+// Odškrtávací seznam z popisu mise. Odškrtnuté položky se ukládají k misi (pole checked).
+function renderChecklist(m, list) {
+  const box = $('#card-list');
+  box.hidden = !list;
+  if (!list) return;
+  const checked = new Set(m.checked || []);
+  const done = list.items.filter((it) => checked.has(listKey(it))).length;
+  $('#card-list-count').textContent = `${done}/${list.items.length}`;
+  $('#card-list-items').replaceChildren(...list.items.map((it) => {
+    const key = listKey(it);
+    const li = document.createElement('li');
+    const label = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = checked.has(key);
+    cb.disabled = !!m.done;
+    cb.addEventListener('change', () => {
+      const current = new Set(allMissions.find((x) => x.id === m.id)?.checked || []);
+      if (cb.checked) current.add(key); else current.delete(key);
+      label.classList.toggle('ticked', cb.checked);
+      run(store.update(m.id, { checked: [...current] }));
+    });
+    const span = document.createElement('span');
+    span.textContent = it.charAt(0).toUpperCase() + it.slice(1);
+    label.classList.toggle('ticked', cb.checked);
+    label.append(cb, span);
+    li.append(label);
+    return li;
+  }));
 }
 
 function openCard(id) {

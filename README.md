@@ -17,6 +17,8 @@ Splněná mise skončí velkou obrazovkou „MISE SPLNĚNA“ s odměnou.
 - **Mapa:** OpenStreetMap (zdarma, bez klíče). Každý typ mise má vlastní ikonku a barvu.
   Zadavatel si nahoře přepíná **Všichni / jednotliví hráči**; ve „Všichni“ mají špendlíky písmeno hráče.
 - **Hráč** vidí jen svoje mise, může si nechat navigovat a misi splnit. Zadavatel to hned uvidí.
+- **Seznam (např. nákup):** když popis obsahuje položky po řádcích nebo oddělené čárkami, karta mise
+  je ukáže jako odškrtávací seznam. Odškrtnuté položky se ukládají a vidí je i zadavatel (☑ 3/8).
 - **Úprava:** zadavatel otevře misi a klepne na ✏️ Upravit (název, popis, typ, odměna, termín, místo i hráč).
   Když misi přehodí na jiného hráče, ten dostane upozornění jako na novou misi.
 - **Mazání** mise ji jen skryje – v historii zůstane.
