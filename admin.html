@@ -77,6 +77,34 @@
       <ul id="ns-devices" class="ns-devices"></ul>
     </details>
 
+    <details class="notify-setup google-setup" id="google-setup">
+      <summary>🔎 Hledání míst přes Google <span id="gs-state" class="muted"></span></summary>
+      <p class="hint">S klíčem od Googlu najde pole „Hledat adresu…“ i obchody a podniky podle názvu (např. „Lidl Vinohrady“).
+        Mapa zůstane stejná. Google chce zadanou platební kartu, ale při vašem provozu je to zdarma – a s krokem 5 to máš pojištěné.</p>
+      <ol class="steps">
+        <li>Otevři <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com</a>, přihlas se Google účtem
+          a vytvoř projekt (např. <code>Mise</code>).</li>
+        <li>V menu <b>Billing</b> (Fakturace) propoj projekt s fakturačním účtem – tady se zadává karta.</li>
+        <li>Zapni dvě služby: <a href="https://console.cloud.google.com/apis/library/maps-backend.googleapis.com" target="_blank" rel="noopener">Maps JavaScript API</a>
+          a <a href="https://console.cloud.google.com/apis/library/places.googleapis.com" target="_blank" rel="noopener">Places API (New)</a> → u každé <b>Enable</b>.</li>
+        <li><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> → <b>Create credentials → API key</b>. Pak klíč otevři (<b>Edit API key</b>):
+          <ul>
+            <li><b>Application restrictions</b> → <b>Websites</b> → přidej <code id="gs-referrer"></code></li>
+            <li><b>API restrictions</b> → <b>Restrict key</b> → zaškrtni <i>Maps JavaScript API</i> a <i>Places API (New)</i> → <b>Save</b>.</li>
+          </ul>
+          Díky tomu klíč funguje jen na tvém webu a nikdo jiný ho nezneužije.</li>
+        <li>Pojistka proti poplatkům: <a href="https://console.cloud.google.com/apis/api/places.googleapis.com/quotas" target="_blank" rel="noopener">Places API (New) → Quotas</a>
+          → u <i>SearchTextRequest per day</i> nastav limit třeba <code>100</code>. A v <b>Billing → Budgets &amp; alerts</b> si můžeš nastavit upozornění e‑mailem při útratě nad 1 Kč.</li>
+        <li>Zkopíruj klíč (začíná <code>AIza…</code>) a vlož ho sem:</li>
+      </ol>
+      <div class="row">
+        <input id="gs-key" type="text" placeholder="AIza…" autocomplete="off" spellcheck="false">
+        <button id="gs-save" type="button" class="primary">Uložit a vyzkoušet</button>
+      </div>
+      <p id="gs-result" class="hint"></p>
+      <button id="gs-remove" type="button" class="link" hidden>Odebrat klíč (hledat zase přes OpenStreetMap)</button>
+    </details>
+
     <div class="table-wrap">
       <table class="history">
         <thead>

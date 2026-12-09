@@ -1,5 +1,6 @@
 import { createStore } from './store.js';
-import { createMap, searchAddress } from './map.js';
+import { createMap } from './map.js';
+import { searchPlaces } from './search.js';
 import { resizeImage } from './photo.js';
 import {
   isStandalone, isIos, pushSupported, permission, registerServiceWorker, currentSubscription,
@@ -634,7 +635,7 @@ async function doSearch() {
   const list = $('#m-results');
   list.replaceChildren();
   try {
-    const results = await searchAddress(q);
+    const results = await searchPlaces(q, { googleKey: config.googleMapsKey, near: map?.center() });
     if (!results.length) {
       const li = document.createElement('li');
       li.className = 'muted';
@@ -644,10 +645,18 @@ async function doSearch() {
     }
     results.forEach((r) => {
       const li = document.createElement('li');
-      li.textContent = r.label;
+      const name = document.createElement('b');
+      name.textContent = r.name;
+      li.append(name);
+      if (r.address) {
+        const addr = document.createElement('small');
+        addr.textContent = r.address;
+        li.append(addr);
+      }
       li.addEventListener('click', () => {
-        const short = r.label.split(',').slice(0, 2).join(',');
-        setDraftPlace(r.lat, r.lng, short);
+        const street = (r.address || '').split(',')[0].trim();
+        const label = r.name && street && !r.name.includes(street) && !street.includes(r.name) ? `${r.name}, ${street}` : (r.name || r.address);
+        setDraftPlace(r.lat, r.lng, label);
         map?.focus(r.lat, r.lng);
         list.replaceChildren();
       });

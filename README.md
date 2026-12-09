@@ -21,6 +21,14 @@ a odměnu; splněná skončí velkou obrazovkou „MISE SPLNĚNA“.
   Starší mise se seznamem v popisu fungují dál.
 - **Mazání** mise ji jen skryje – v historii zůstane.
 
+## Hledání míst přes Google (volitelné)
+
+Bez nastavení hledá pole „Hledat adresu…“ přes OpenStreetMap. S klíčem od Googlu (Places API)
+najde i obchody a podniky podle názvu. Nastavení krok za krokem je na stránce `admin.html`
+v části „🔎 Hledání míst přes Google“ (projekt v Google Cloud, fakturace, zapnout *Maps JavaScript API*
+a *Places API (New)*, klíč omezit na adresu webu, denní limit). Klíč se uloží do `_config.googleMapsKey`.
+Když Google selže, hledání se samo vrátí k OpenStreetMap.
+
 ## Historie
 
 Stránka **`admin.html`** (např. `https://<uživatel>.github.io/ukolnicek/admin.html`, odkaz
@@ -85,7 +93,8 @@ Když `firebase-config.js` obsahuje `null`, ukládá se všechno jen v prohlíž
 ## Vývoj
 
 - `missions.js` – typy misí, šablony, hráči, řazení, statistiky (čistá logika, testy: `npm test`)
-- `map.js` – mapa (Leaflet) a hledání adres (Nominatim)
+- `map.js` – mapa (Leaflet)
+- `search.js` – hledání míst (Google Places, jinak Nominatim)
 - `photo.js` – zmenšení fotky
 - `store.js` – úložiště (Firestore / localStorage)
 - `app.js` – obrazovky a ovládání
