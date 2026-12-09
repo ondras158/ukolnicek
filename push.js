@@ -21,7 +21,19 @@ let regPromise = null;
 export function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return Promise.resolve(null);
   if (!regPromise) {
-    regPromise = navigator.serviceWorker.register('./sw.js').catch((err) => {
+    // Když se po aktualizaci appky ujme nový service worker, načti stránku znovu,
+    // ať běží nová verze (jen pokud zrovna není otevřený žádný formulář).
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloaded || document.querySelector('dialog[open]')) return;
+      reloaded = true;
+      location.reload();
+    });
+    regPromise = navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      reg.update().catch(() => {});
+      return reg;
+    }).catch((err) => {
       console.warn('Service worker se nepodařilo zaregistrovat', err);
       return null;
     });

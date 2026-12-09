@@ -1,14 +1,21 @@
 // Service worker: příjem upozornění a rychlejší start appky (vždy nejdřív síť, cache jen záloha).
-const CACHE = 'mise-v1';
+const CACHE = 'mise-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  // smazat cache starších verzí
+  const keys = await caches.keys();
+  await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+  await self.clients.claim();
+})()));
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // cache: 'no-cache' = vždy se zeptat serveru, jestli není novější verze (GitHub Pages jinak
+  // dovolí prohlížeči držet starý soubor až 10 minut).
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
