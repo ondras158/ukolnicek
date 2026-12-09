@@ -20,6 +20,13 @@
 
     <section id="summary" class="summary"></section>
 
+    <section id="legacy-box" class="legacy-box" hidden>
+      <label>Staré mise (z doby zadavatele) zadal:
+        <select id="legacy-creator"><option value="">— nikdo —</option></select>
+      </label>
+      <span id="legacy-info" class="muted"></span>
+    </section>
+
     <section class="admin-filters">
       <label>Hráč <select id="f-player"><option value="all">Všichni</option></select></label>
       <label>Stav
@@ -66,7 +73,7 @@
       <p id="ns-result" class="hint"></p>
 
       <h3>4. Zapni upozornění na telefonech</h3>
-      <p class="hint">Na každém telefonu otevři Mise (na iPhonu z ikonky na ploše), klepni na 🔔 a pak na „Zapnout upozornění“.</p>
+      <p class="hint">Na každém telefonu otevři Mise (na iPhonu z ikonky na ploše), vyber svůj profil, klepni na 🔔 a pak na „Zapnout upozornění“.</p>
       <ul id="ns-devices" class="ns-devices"></ul>
     </details>
 
@@ -74,7 +81,7 @@
       <table class="history">
         <thead>
           <tr>
-            <th>Mise</th><th>Hráč</th><th>Zadáno</th><th>Splněno</th><th>Doba</th><th>Odměna</th><th>Stav</th>
+            <th>Mise</th><th>Pro koho</th><th>Zadal</th><th>Zadáno</th><th>Splněno</th><th>Doba</th><th>Odměna</th><th>Stav</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>

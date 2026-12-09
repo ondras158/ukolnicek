@@ -60,3 +60,6 @@
 .notify-setup a { color: var(--cyan); }
 .notify-setup .row { margin-top: 0.4rem; }
 .ns-devices { margin: 0.3rem 0 0; padding-left: 1.2rem; line-height: 1.6; }
+.legacy-box { background: var(--panel); border-radius: var(--radius); padding: 0.7rem 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; border-left: 4px solid var(--yellow); }
+.legacy-box label { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 700; font-size: 0.85rem; }
+.legacy-box select { width: auto; min-width: 180px; }

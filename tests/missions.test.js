@@ -172,3 +172,14 @@ test('parseList: dva řádky jsou seznam, dvě čárky ne', () => {
 test('listKey ignoruje velikost písmen a mezery', () => {
   assert.equal(listKey('  Chleba '), listKey('chleba'));
 });
+
+test('missionsFrom: createdBy, staré mise dostanou legacyCreator z _config', () => {
+  const items = [
+    { id: CONFIG_ID, kind: 'config', legacyCreator: 'player_ondra' },
+    { id: 'a', title: 'Stará', playerId: 'player_n' },
+    { id: 'b', title: 'Nová', playerId: 'player_n', createdBy: 'player_x' },
+  ];
+  const ms = missionsFrom(items);
+  assert.deepEqual(ms.map((m) => m.createdBy), ['player_ondra', 'player_x']);
+  assert.equal(missionsFrom([{ id: 'c', title: 'X' }])[0].createdBy, null);
+});

@@ -14,6 +14,7 @@ let missions = [];
 let config = {};
 let giverDoc = {};
 let store;
+let legacyCount = 0; // mise bez createdBy (z doby jednoho zadavatele)
 
 function formatTime(ts) {
   if (typeof ts !== 'number') return '—';
@@ -35,7 +36,7 @@ function playerLabel(id) {
   return p.deleted ? `${p.name} (smazán${fem(p, '', 'a')})` : p.name;
 }
 
-function playerCell(id) {
+function playerCell(id, missing = '❓ Bez hráče') {
   const td = el('td');
   const p = players.find((x) => x.id === id);
   const wrap = el('span', 'm-player');
@@ -51,7 +52,7 @@ function playerCell(id) {
     }
     wrap.append(av, document.createTextNode(playerLabel(id)));
   } else {
-    wrap.textContent = '❓ Bez hráče';
+    wrap.textContent = missing;
   }
   td.append(wrap);
   return td;
@@ -122,6 +123,7 @@ function renderRows() {
     const cells = [
       title,
       playerCell(m.playerId),
+      playerCell(m.createdBy, '—'),
       el('td', null, formatTime(m.createdAt)),
       el('td', null, m.doneAt ? formatTime(m.doneAt) : '—'),
       el('td', null, formatDuration(durationMs(m))),
@@ -131,7 +133,7 @@ function renderRows() {
     status.append(el('span', `status ${st}`, STATUS_LABEL[st]));
     if (st === 'deleted' && m.deletedAt) status.append(el('small', null, formatTime(m.deletedAt)));
     cells.push(status);
-    const labels = ['', 'Hráč', 'Zadáno', 'Splněno', 'Doba', 'Odměna', 'Stav'];
+    const labels = ['', 'Pro koho', 'Zadal', 'Zadáno', 'Splněno', 'Doba', 'Odměna', 'Stav'];
     cells.forEach((c, i) => { if (labels[i]) c.dataset.label = labels[i]; });
     tr.append(...cells);
     return tr;
@@ -148,14 +150,33 @@ function devicesLabel(n) {
 function renderNotify() {
   $('#ns-state').textContent = config.pushWorker ? '· zapnuto ✅' : '· nenastaveno';
   if (config.pushWorker && !$('#ns-url').value) $('#ns-url').value = config.pushWorker;
-  const rows = [
-    ['📋 Zadavatel', (giverDoc.push || []).length],
-    ...players.filter((p) => !p.deleted).map((p) => [`🎮 ${p.name}`, (p.push || []).length]),
-  ];
+  const rows = players.filter((p) => !p.deleted).map((p) => [`🎮 ${p.name}`, (p.push || []).length]);
   $('#ns-devices').replaceChildren(...rows.map(([name, n]) => el('li', null, `${name}: ${devicesLabel(n)}`)));
 }
 
+function renderLegacy() {
+  $('#legacy-box').hidden = !legacyCount;
+  if (!legacyCount) return;
+  const sel = $('#legacy-creator');
+  sel.replaceChildren(new Option('— nikdo —', ''), ...players.filter((p) => !p.deleted).map((p) => new Option(p.name, p.id)));
+  sel.value = config.legacyCreator || '';
+  $('#legacy-info').textContent = `(${legacyCount} ${legacyCount === 1 ? 'mise' : legacyCount <= 4 ? 'mise' : 'misí'}) – tomu půjdou upozornění na jejich splnění a bude je moct upravovat.`;
+}
+
+$('#legacy-creator').addEventListener('change', (e) => {
+  run(store.set(CONFIG_ID, { kind: 'config', legacyCreator: e.target.value || null }));
+});
+
+function run(promise) {
+  return promise.catch((err) => {
+    console.error(err);
+    $('#error').textContent = 'Změnu se nepodařilo uložit.';
+    $('#error').hidden = false;
+  });
+}
+
 function render() {
+  renderLegacy();
   renderSummary();
   renderFilters();
   renderRows();
@@ -241,6 +262,7 @@ async function start() {
     giverDoc = items.find((x) => x.id === GIVER_ID) || {};
     players = playersFrom(items);
     missions = missionsFrom(items);
+    legacyCount = items.filter((d) => d.title && !d.kind && !d.createdBy).length;
     render();
   }, (err) => {
     console.error(err);

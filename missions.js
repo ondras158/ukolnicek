@@ -102,10 +102,12 @@ export function playersFrom(items) {
 }
 
 // Mise z dokumentů kolekce. Mise bez playerId patří starému profilu.
+// Kdo misi zadal: createdBy, u starých misí (z doby jednoho zadavatele) _config.legacyCreator.
 export function missionsFrom(items) {
+  const legacyCreator = items.find((d) => d.id === CONFIG_ID)?.legacyCreator || null;
   return items
     .filter((d) => !d.kind && !isPlayerDoc(d) && d.id !== LEGACY_PLAYER && d.title)
-    .map((d) => ({ ...d, playerId: d.playerId || LEGACY_PLAYER }));
+    .map((d) => ({ ...d, playerId: d.playerId || LEGACY_PLAYER, createdBy: d.createdBy || legacyCreator }));
 }
 
 // Mužský/ženský tvar podle vztahu hráče (bez hráče ženský – původní nastavení).
@@ -152,7 +154,7 @@ export function playerStats(list, playerId) {
 // ---------- upozornění ----------
 
 export const CONFIG_ID = '_config'; // { kind: 'config', pushWorker: 'https://…workers.dev' }
-export const GIVER_ID = '_giver';   // { kind: 'giver', push: [odběry zadavatele] }
+export const GIVER_ID = '_giver';   // starý dokument zadavatele (už se nepoužívá, jen se z něj uklízí)
 
 // Přidá odběr (bez duplicit podle endpointu), drží nejvýš 5 posledních zařízení.
 export function mergeSubscription(list, sub) {

@@ -1,35 +1,33 @@
 # Mise
 
-Herní úkolníček. **Zadavatel** vytváří mise (popis, špendlík na mapě, odměna)
-pro jednoho nebo víc **hráčů** (partnerka, partner, kamarádka, kamarád) a ti je plní.
-Splněná mise skončí velkou obrazovkou „MISE SPLNĚNA“ s odměnou.
+Herní úkolníček pro partu. Každý má svůj **profil** (jméno, fotka, vztah: partnerka / partner /
+kamarádka / kamarád) a může mise **plnit i zadávat** ostatním. Mise má popis, špendlík na mapě
+a odměnu; splněná skončí velkou obrazovkou „MISE SPLNĚNA“.
 
 ## Jak to funguje
 
-- **Kdo drží telefon:** při prvním otevření se vybere „Zadávám mise“ nebo konkrétní hráč.
-  Volba se pamatuje v prohlížeči a v patičce jde přepnout. (Nejde o zabezpečení, jen o pohodlí.)
-- **Hráči:** zadavatel je spravuje přes 👥 – jméno, fotka a vztah (partnerka / partner /
-  kamarádka / kamarád). Podle vztahu se upraví texty („splnila“ / „splnil“). Fotka se zmenší
-  a uloží přímo do databáze. Smazaný hráč zmizí z appky, ale v historii zůstane.
-- **Nová mise:** vybereš, pro koho je, a šablonu (🌹 Kup kytku, 🛒 Nákup, ☕ Přines kafe, 💘 Rande,
-  🍝 Vyzvedni jídlo, 📦 Vyzvedni balík, ⭐ Vlastní). Šablona předvyplní název, popis, typ a odměnu.
-  Místo vybereš hledáním adresy, klepnutím do mapy nebo „Moje poloha“. Mise může být i bez místa.
-- **Mapa:** OpenStreetMap (zdarma, bez klíče). Každý typ mise má vlastní ikonku a barvu.
-  Zadavatel si nahoře přepíná **Všichni / jednotliví hráči**; ve „Všichni“ mají špendlíky písmeno hráče.
-- **Hráč** vidí jen svoje mise, může si nechat navigovat a misi splnit. Zadavatel to hned uvidí.
-- **Seznam (např. nákup):** když popis obsahuje položky po řádcích nebo oddělené čárkami, karta mise
-  je ukáže jako odškrtávací seznam. Odškrtnuté položky se ukládají a vidí je i zadavatel (☑ 3/8).
-- **Úprava:** zadavatel otevře misi a klepne na ✏️ Upravit (název, popis, typ, odměna, termín, místo i hráč).
-  Když misi přehodí na jiného hráče, ten dostane upozornění jako na novou misi.
+- **Kdo jsi:** při prvním otevření si telefon vybere profil (nebo založí nový). Pamatuje si ho
+  a v patičce jde přepnout. (Nejde o zabezpečení, jen o pohodlí.)
+- **Pohledy:** 🎯 *Moje mise* (co mám splnit) · 📋 *Zadané mnou* (co jsem zadal, i s postupem) ·
+  👀 *Všechny*. Mapa ukazuje mise aktuálního pohledu.
+- **Nová mise:** zadat může každý komukoli (i sobě jako připomínku). Šablony: 🌹 Kup kytku,
+  🛒 Nákup, ☕ Přines kafe, 💘 Rande, 🍝 Vyzvedni jídlo, 📦 Vyzvedni balík, ⭐ Vlastní.
+  Místo hledáním adresy, klepnutím do mapy nebo „Moje poloha“.
+- **Kdo co smí:** splnit misi může ten, pro koho je; upravit (✏️), smazat a vrátit mezi aktivní
+  ten, kdo ji zadal.
+- **Profily (👥):** přidávat a upravovat je může každý. Smazaný profil zmizí z appky, v historii zůstane.
+- **Seznam (např. nákup):** položky po řádcích nebo oddělené čárkami se v kartě ukážou jako
+  odškrtávací seznam; odškrtnuté se ukládají (☑ 3/8).
 - **Mazání** mise ji jen skryje – v historii zůstane.
 
 ## Historie (pro zadavatele)
 
 Stránka **`admin.html`** (např. `https://<uživatel>.github.io/ukolnicek/admin.html`, odkaz
-„📜 Historie“ je i v patičce u zadavatele) ukazuje:
+„📜 Historie“ je i v patičce appky) ukazuje:
 
 - souhrn pro každého hráče: splněno, aktivní, smazáno, průměrná doba splnění,
-- všechny mise včetně smazaných: kdy zadáno, kdy splněno, jak dlouho to trvalo, odměna, stav,
+- všechny mise včetně smazaných: pro koho, kdo zadal, kdy zadáno, kdy splněno, jak dlouho to trvalo, odměna, stav,
+- volbu „Staré mise zadal“ – komu patří mise z doby, kdy byl jeden zadavatel,
 - filtr podle hráče a stavu.
 
 Stránka nemá heslo – kdo zná adresu, historii uvidí.
@@ -38,7 +36,7 @@ Stránka nemá heslo – kdo zná adresu, historii uvidí.
 
 - **Na plochu:** iPhone – v Safari *Sdílet → Přidat na plochu*; Android – v Chromu *⋮ → Nainstalovat aplikaci*.
   Appka pak běží přes celou obrazovku s vlastní ikonkou. Návod je i v appce pod 🔔.
-- **Upozornění:** hráč dostane upozornění na novou misi, zadavatel na splněnou misi. Na iPhonu
+- **Upozornění:** patří profilu – dostaneš je, když ti někdo zadá misi a když někdo splní misi, kterou jsi zadal. Na iPhonu
   fungují jen v appce spuštěné z plochy (iOS 16.4+).
 - Upozornění odesílá malý bezplatný **Cloudflare Worker** (kód v `push-worker/`). Nastavení je
   krok za krokem na stránce `admin.html` v části „🔔 Upozornění na telefon“:
