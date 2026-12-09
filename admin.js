@@ -5,6 +5,7 @@ import {
   CONFIG_ID, GIVER_ID,
 } from './missions.js';
 import { fetchPublicKey } from './push.js';
+import { searchPlaces } from './search.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STATUS_LABEL = { active: 'Aktivní', done: 'Splněno', deleted: 'Smazáno' };
@@ -175,7 +176,43 @@ function run(promise) {
   });
 }
 
+function renderGoogle() {
+  const has = !!config.googleMapsKey;
+  $('#gs-state').textContent = has ? '· zapnuto ✅' : '· nenastaveno';
+  $('#gs-remove').hidden = !has;
+  if (has && !$('#gs-key').value) $('#gs-key').value = config.googleMapsKey;
+}
+
+$('#gs-referrer').textContent = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}*`;
+
+$('#gs-save').addEventListener('click', async () => {
+  const key = $('#gs-key').value.trim();
+  const out = $('#gs-result');
+  if (!/^AIza[\w-]{20,}$/.test(key)) {
+    out.textContent = 'Tohle nevypadá jako Google klíč – má začínat „AIza“.';
+    return;
+  }
+  out.textContent = 'Zkouším hledat „Václavské náměstí“…';
+  try {
+    const res = await searchPlaces('Václavské náměstí Praha', { googleKey: key, strict: true });
+    if (!res.length) throw new Error('Google nic nevrátil.');
+    await store.set(CONFIG_ID, { kind: 'config', googleMapsKey: key });
+    out.textContent = `✅ Funguje (našel: ${res[0].name}). Klíč je uložený – hledání v appce teď jde přes Google.`;
+  } catch (err) {
+    console.error(err);
+    out.textContent = `❌ ${err.message || 'Nefunguje.'} Zkontroluj, že máš zapnuté obě služby (krok 3), propojenou fakturaci (krok 2) a v omezení webu adresu z kroku 4. Po změně v Googlu to může pár minut trvat – pak obnov tuhle stránku a zkus to znovu.`;
+  }
+});
+
+$('#gs-remove').addEventListener('click', async () => {
+  if (!confirm('Odebrat Google klíč? Hledání pojede zase přes OpenStreetMap.')) return;
+  await run(store.set(CONFIG_ID, { kind: 'config', googleMapsKey: null }));
+  $('#gs-key').value = '';
+  $('#gs-result').textContent = 'Klíč odebrán.';
+});
+
 function render() {
+  renderGoogle();
   renderLegacy();
   renderSummary();
   renderFilters();

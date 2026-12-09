@@ -537,3 +537,5 @@ dialog[open] { animation: sheet-in 0.2s ease-out; }
 .field { min-width: 0; }
 input, select, textarea { min-width: 0; max-width: 100%; }
 input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 2.75rem; display: block; }
+.results li b { display: block; font-weight: 700; color: var(--text); }
+.results li small { display: block; color: var(--muted); font-size: 0.8rem; }

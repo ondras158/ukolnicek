@@ -79,6 +79,10 @@ export function createMap(el) {
       if (pickMarker) pickMarker.setLatLng([lat, lng]);
       else pickMarker = L.marker([lat, lng], { icon: missionIcon(pickType, 'picked') }).addTo(map);
     },
+    center() {
+      const c = map.getCenter();
+      return { lat: c.lat, lng: c.lng };
+    },
     focus(lat, lng, zoom = 16) {
       map.setView([lat, lng], Math.max(map.getZoom(), zoom));
     },
@@ -97,13 +101,4 @@ export function createMap(el) {
     },
   };
   return api;
-}
-
-// Vyhledání adresy přes Nominatim (OpenStreetMap). Vrací [{label, lat, lng}].
-export async function searchAddress(query) {
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=cs&q=${encodeURIComponent(query)}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('Hledání selhalo.');
-  const data = await res.json();
-  return data.map((r) => ({ label: r.display_name, lat: Number(r.lat), lng: Number(r.lon) }));
 }
