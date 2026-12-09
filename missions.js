@@ -7,6 +7,7 @@ export const MISSION_TYPES = {
   date:     { label: 'Rande',      icon: '💘', color: '#c86bff' },
   dinner:   { label: 'Jídlo',      icon: '🍝', color: '#ff7a45' },
   pickup:   { label: 'Vyzvednout', icon: '📦', color: '#4dc3ff' },
+  gym:      { label: 'Fitko',      icon: '🏋️', color: '#7cff4d' },
   custom:   { label: 'Jiná mise',  icon: '⭐', color: '#ffe14d' },
 };
 
@@ -17,6 +18,7 @@ export const PRESETS = [
   { type: 'date', title: 'Rande', description: 'Dostav se na místo setkání. Dress code: tak, jak se ti líbí.', reward: 'Večeře na mě' },
   { type: 'dinner', title: 'Vyzvedni jídlo', description: 'Jídlo je objednané. Vyzvedni ho a dones domů.', reward: 'Já myju nádobí' },
   { type: 'pickup', title: 'Vyzvedni balík', description: 'Balík čeká na výdejním místě.', reward: 'Čokoláda dle výběru' },
+  { type: 'gym', title: 'Fitko', description: 'Dojdi si zacvičit. Žádné výmluvy!', reward: 'Proteinová odměna dle výběru' },
   { type: 'custom', title: '', description: '', reward: '' },
 ];
 
