@@ -9,7 +9,7 @@ test('typeOf vrací custom pro neznámý typ', () => {
 
 test('každá šablona má známý typ', () => {
   for (const p of PRESETS) assert.ok(MISSION_TYPES[p.type], p.type);
-  for (const t of ['flowers', 'shopping', 'coffee', 'date']) assert.ok(PRESETS.some((p) => p.type === t));
+  for (const t of ['flowers', 'shopping', 'coffee', 'date', 'gym']) assert.ok(PRESETS.some((p) => p.type === t));
 });
 
 test('sortMissions: aktivní dřív, pak termín, bez termínu na konec', () => {
