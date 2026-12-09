@@ -156,6 +156,7 @@ function applyRole() {
   if (!map) initMap();
   map?.invalidate();
   render();
+  syncMySubscription();
 }
 
 document.querySelector('.role-btn[data-role="giver"]').addEventListener('click', () => setRole('giver'));
@@ -708,6 +709,39 @@ async function notify(docId, subs, message) {
 }
 
 let mySubEndpoint = null;
+let syncing = false;
+
+// Upozornění patří roli, která je na telefonu vybraná. Když se role změní (nebo byla
+// upozornění zapnutá pod jinou rolí), přesune odběr tohoto telefonu k aktuální roli.
+async function syncMySubscription() {
+  if (syncing || !loaded || !config.pushWorker || permission() !== 'granted') return;
+  const target = myPushDocId();
+  if (!target) return;
+  syncing = true;
+  try {
+    const sub = await currentSubscription().catch(() => null);
+    if (!sub) return;
+    const ep = sub.endpoint;
+    const docs = [{ id: GIVER_ID, push: giverDoc.push }, ...players.map((p) => ({ id: p.id, push: p.push }))];
+    const writes = [];
+    docs.forEach((d) => {
+      if (d.id !== target && (d.push || []).some((x) => x.endpoint === ep)) {
+        writes.push(store.set(d.id, { push: removeEndpoints(d.push, [ep]) }));
+      }
+    });
+    const current = target === GIVER_ID ? giverDoc.push : playerById(target)?.push;
+    if (!(current || []).some((x) => x.endpoint === ep)) {
+      const data = { push: mergeSubscription(current, sub.toJSON()) };
+      if (target === GIVER_ID) data.kind = 'giver';
+      writes.push(store.set(target, data));
+    }
+    if (writes.length) await Promise.all(writes);
+  } catch (err) {
+    console.warn('Upozornění se nepodařilo přesunout', err);
+  } finally {
+    syncing = false;
+  }
+}
 
 async function renderPhone() {
   const standalone = isStandalone();
@@ -727,7 +761,10 @@ async function renderPhone() {
     $('#ph-disable').hidden = !disable;
   };
   status.hidden = true;
-  const who = isGiver() ? 'Přijde ti upozornění, když někdo splní misi.' : 'Přijde ti upozornění, když dostaneš novou misi.';
+  const me = playerById(myPlayerId());
+  const who = isGiver()
+    ? 'Upozornění pro 📋 zadavatele: přijde ti, když někdo splní misi.'
+    : `Upozornění pro 🎮 ${playerName(me)}: přijde ti, když dostaneš novou misi.`;
 
   if (!config.pushWorker) {
     text.textContent = isGiver()
