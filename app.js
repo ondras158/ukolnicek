@@ -7,7 +7,7 @@ import {
 } from './push.js';
 import {
   MISSION_TYPES, PRESETS, RELATIONS, typeOf, sortMissions, stats, navUrl, formatDue, todayISO,
-  hasLocation, playersFrom, missionsFrom, fem, parseList, listKey, CONFIG_ID, GIVER_ID, mergeSubscription, removeEndpoints,
+  hasLocation, playersFrom, missionsFrom, fem, parseList, listKey, splitItems, missionList, CONFIG_ID, GIVER_ID, mergeSubscription, removeEndpoints,
 } from './missions.js';
 
 const ROLE_KEY = 'ukolnicek.role';
@@ -31,6 +31,7 @@ let openId = null;
 let draft = null; // { lat, lng, place } pro rozpracovanou misi
 let editingPlayerId = null; // null = nový hráč
 let editingMissionId = null; // null = nová mise
+let draftItems = []; // položky seznamu v rozpracované misi
 const celebrated = new Set();
 
 // ---------- pomocné ----------
@@ -223,7 +224,7 @@ function missionItem(m) {
   const due = formatDue(m.due, todayISO());
   if (due && !m.done) meta.push(`⏱ ${due}`);
   if (!hasLocation(m)) meta.push('bez místa');
-  const list = parseList(m.description);
+  const list = missionList(m);
   if (list) {
     const checked = new Set(m.checked || []);
     meta.push(`☑ ${list.items.filter((it) => checked.has(listKey(it))).length}/${list.items.length}`);
@@ -304,7 +305,7 @@ function fillCard(m) {
   if (m.done) typeLine.push(m.playerId === me ? 'splněno' : fem(p, 'splnil', 'splnila'));
   $('#card-type').textContent = typeLine.join(' · ');
   $('#card-title').textContent = m.title;
-  const list = parseList(m.description);
+  const list = missionList(m);
   const descText = list ? list.intro : (m.description || '');
   $('#card-desc').textContent = descText;
   $('#card-desc').hidden = !descText;
@@ -458,7 +459,7 @@ PRESETS.forEach((p) => {
     $('#m-reward').value = p.reward;
     typeSelect.value = p.type;
     map?.setPickType(p.type);
-    $('#m-title').focus();
+    if (p.list) $('#m-item').focus(); else $('#m-title').focus();
   });
   presetGrid.append(b);
 });
@@ -481,6 +482,51 @@ function setDraftPlace(lat, lng, place = '') {
   map?.setPick(lat, lng);
   updatePlaceInfo();
 }
+
+// ---------- seznam ve formuláři ----------
+
+function renderDraftItems() {
+  $('#m-items').replaceChildren(...draftItems.map((it, i) => {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.textContent = it;
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'link';
+    del.textContent = '✕';
+    del.setAttribute('aria-label', `Odebrat ${it}`);
+    del.addEventListener('click', () => {
+      draftItems.splice(i, 1);
+      renderDraftItems();
+    });
+    li.append(span, del);
+    return li;
+  }));
+}
+
+function addDraftItems() {
+  const input = $('#m-item');
+  const items = splitItems(input.value);
+  if (!items.length) return;
+  const have = new Set(draftItems.map(listKey));
+  items.forEach((it) => {
+    if (!have.has(listKey(it))) {
+      draftItems.push(it);
+      have.add(listKey(it));
+    }
+  });
+  input.value = '';
+  renderDraftItems();
+  input.focus();
+}
+
+$('#m-item-add').addEventListener('click', addDraftItems);
+$('#m-item').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    addDraftItems();
+  }
+});
 
 // Otevře formulář: bez parametru pro novou misi, s misí pro úpravu.
 function openEditor(mission = null) {
@@ -511,16 +557,21 @@ function openEditor(mission = null) {
     sel.value = mission.playerId;
     if (sel.selectedIndex < 0 && sel.options.length) sel.selectedIndex = 0; // mise bez hráče
     $('#m-title').value = mission.title || '';
-    $('#m-desc').value = mission.description || '';
+    const list = missionList(mission);
+    $('#m-desc').value = list ? list.intro : (mission.description || '');
+    draftItems = list ? [...list.items] : [];
     typeSelect.value = MISSION_TYPES[mission.type] ? mission.type : 'custom';
     $('#m-reward').value = mission.reward || '';
     $('#m-due').value = mission.due || '';
   } else {
     sel.selectedIndex = 0; // první je někdo jiný než já (pokud existuje)
     typeSelect.value = 'custom';
+    draftItems = [];
   }
   presetGrid.querySelectorAll('.preset').forEach((x) => x.classList.remove('active'));
   $('#m-results').replaceChildren();
+  $('#m-item').value = '';
+  renderDraftItems();
   draft = null;
   map?.enablePicking(null);
   map?.enablePicking((lat, lng) => setDraftPlace(lat, lng), typeSelect.value);
@@ -624,6 +675,11 @@ $('#editor-form').addEventListener('submit', (e) => {
     title,
     playerId,
     description: $('#m-desc').value.trim(),
+    items: (() => {
+      // Rozepsaná položka, kterou nikdo nepřidal tlačítkem, se taky počítá.
+      const pending = splitItems($('#m-item').value).filter((it) => !draftItems.some((d) => listKey(d) === listKey(it)));
+      return [...draftItems, ...pending];
+    })(),
     type: typeSelect.value,
     reward: $('#m-reward').value.trim(),
     due: $('#m-due').value || null,

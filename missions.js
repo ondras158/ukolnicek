@@ -12,7 +12,7 @@ export const MISSION_TYPES = {
 
 export const PRESETS = [
   { type: 'flowers', title: 'Kup kytku', description: 'Zastav se v květinářství a vyber kytku, která se ti líbí.', reward: 'Pusa a večer na gauči' },
-  { type: 'shopping', title: 'Nákup', description: 'Dojdi na nákup. Seznam máš ve zprávách.', reward: 'Výběr filmu na dnešní večer' },
+  { type: 'shopping', title: 'Nákup', description: 'Dojdi na nákup.', reward: 'Výběr filmu na dnešní večer', list: true },
   { type: 'coffee', title: 'Přines kafe', description: 'Vyzvedni kafe a dones ho do cíle. Nesmí vychladnout!', reward: 'Masáž zad (10 minut)' },
   { type: 'date', title: 'Rande', description: 'Dostav se na místo setkání. Dress code: tak, jak se ti líbí.', reward: 'Večeře na mě' },
   { type: 'dinner', title: 'Vyzvedni jídlo', description: 'Jídlo je objednané. Vyzvedni ho a dones domů.', reward: 'Já myju nádobí' },
@@ -196,4 +196,15 @@ export function parseList(text) {
 // Klíč položky pro uložení odškrtnutí (nezávislý na pořadí a velikosti písmen).
 export function listKey(item) {
   return item.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+// Rozdělí vložený text na položky seznamu (čárky, středníky, řádky; odrážky pryč).
+export function splitItems(text) {
+  return (text || '').split(/[,;\r\n]+/).map((p) => p.replace(BULLET, '').trim()).filter(Boolean);
+}
+
+// Seznam mise: samostatné pole items (z formuláře), jinak seznam rozpoznaný v popisu.
+export function missionList(m) {
+  if (Array.isArray(m.items) && m.items.length) return { intro: m.description || '', items: m.items };
+  return parseList(m.description);
 }

@@ -183,3 +183,18 @@ test('missionsFrom: createdBy, staré mise dostanou legacyCreator z _config', ()
   assert.deepEqual(ms.map((m) => m.createdBy), ['player_ondra', 'player_x']);
   assert.equal(missionsFrom([{ id: 'c', title: 'X' }])[0].createdBy, null);
 });
+
+import { splitItems, missionList } from '../missions.js';
+
+test('splitItems: čárky, středníky, řádky, odrážky', () => {
+  assert.deepEqual(splitItems('mléko, chleba;máslo\n- vejce\n\n'), ['mléko', 'chleba', 'máslo', 'vejce']);
+  assert.deepEqual(splitItems('  rohlíky 10 ks  '), ['rohlíky 10 ks']);
+  assert.deepEqual(splitItems(''), []);
+});
+
+test('missionList: pole items má přednost, jinak seznam z popisu', () => {
+  assert.deepEqual(missionList({ description: 'Dojdi na nákup.', items: ['mléko', 'chleba'] }), { intro: 'Dojdi na nákup.', items: ['mléko', 'chleba'] });
+  assert.deepEqual(missionList({ description: 'a,b,c' }).items, ['a', 'b', 'c']);
+  assert.equal(missionList({ description: 'Jen text.', items: [] }), null);
+  assert.equal(missionList({}), null);
+});

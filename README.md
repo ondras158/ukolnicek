@@ -16,8 +16,9 @@ a odměnu; splněná skončí velkou obrazovkou „MISE SPLNĚNA“.
 - **Kdo co smí:** splnit misi může ten, pro koho je; upravit (✏️), smazat a vrátit mezi aktivní
   ten, kdo ji zadal.
 - **Profily (👥):** přidávat a upravovat je může každý. Smazaný profil zmizí z appky, v historii zůstane.
-- **Seznam (např. nákup):** položky po řádcích nebo oddělené čárkami se v kartě ukážou jako
-  odškrtávací seznam; odškrtnuté se ukládají (☑ 3/8).
+- **Seznam (např. nákup):** ve formuláři mise se položky přidávají jednotlivě (＋ nebo Enter; vložený
+  text s čárkami se rozdělí). Hráč si je v kartě odškrtává; odškrtnuté se ukládají (☑ 3/8).
+  Starší mise se seznamem v popisu fungují dál.
 - **Mazání** mise ji jen skryje – v historii zůstane.
 
 ## Historie

@@ -126,8 +126,16 @@
         <input id="m-title" type="text" maxlength="80" required placeholder="Např. Kup kytku">
       </label>
       <label class="field">Popis
-        <textarea id="m-desc" rows="4" maxlength="3000" placeholder="Co přesně má udělat? Seznam (třeba nákup) piš po řádcích nebo odděl čárkami – hráč si ho bude odškrtávat."></textarea>
+        <textarea id="m-desc" rows="3" maxlength="1000" placeholder="Co přesně má udělat?"></textarea>
       </label>
+      <div class="field list-editor">
+        <span>📝 Seznam <small class="muted">(nepovinné – např. co nakoupit)</small></span>
+        <div class="row">
+          <input id="m-item" type="text" maxlength="500" placeholder="Položka, třeba mléko" enterkeyhint="done" autocomplete="off">
+          <button type="button" id="m-item-add" class="add-btn" aria-label="Přidat položku">＋</button>
+        </div>
+        <ul id="m-items" class="m-items"></ul>
+      </div>
       <div class="row">
         <label class="field">Typ
           <select id="m-type"></select>

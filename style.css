@@ -512,3 +512,28 @@ dialog[open] { animation: sheet-in 0.2s ease-out; }
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
 }
+
+/* seznam ve formuláři mise */
+.list-editor > span { color: var(--muted); }
+.list-editor small { font-weight: 400; }
+.add-btn { flex: none; width: 2.8rem; font-size: 1.3rem; padding: 0.45rem 0; background: var(--green); color: #000; border: none; }
+.m-items { list-style: none; margin: 0.3rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; max-height: 220px; overflow-y: auto; }
+.m-items li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: var(--panel-2);
+  border-radius: 8px;
+  padding: 0.25rem 0.3rem 0.25rem 0.7rem;
+  color: var(--text);
+  font-weight: 500;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.m-items li .link { text-decoration: none; font-size: 1rem; padding: 0.2rem 0.5rem; }
+
+/* iPhone: pole s datem nesmí přetékat z řádku */
+.field { min-width: 0; }
+input, select, textarea { min-width: 0; max-width: 100%; }
+input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 2.75rem; display: block; }
