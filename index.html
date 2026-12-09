@@ -98,6 +98,7 @@
     <div class="card-actions">
       <a id="card-nav" class="btn" target="_blank" rel="noopener">🧭 Navigovat</a>
       <button id="card-complete" class="primary">✓ Splnit misi</button>
+      <button id="card-edit" class="giver-only">✏️ Upravit</button>
       <button id="card-reopen" class="giver-only" hidden>↺ Vrátit mezi aktivní</button>
       <button id="card-delete" class="danger giver-only">Smazat</button>
       <button id="card-close" class="link">Zavřít</button>
@@ -107,7 +108,7 @@
   <!-- Nová mise -->
   <dialog id="editor" class="sheet">
     <form id="editor-form" method="dialog" autocomplete="off">
-      <h2 class="sheet-title">Nová mise</h2>
+      <h2 class="sheet-title" id="editor-title">Nová mise</h2>
       <label class="field">Pro koho
         <select id="m-player" required></select>
       </label>
@@ -147,7 +148,7 @@
 
       <div class="sheet-actions">
         <button type="button" id="editor-cancel" class="link">Zrušit</button>
-        <button type="submit" class="primary">Zadat misi</button>
+        <button type="submit" class="primary" id="editor-submit">Zadat misi</button>
       </div>
     </form>
   </dialog>

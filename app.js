@@ -30,6 +30,7 @@ let filter = localStorage.getItem(FILTER_KEY) || 'all'; // zadavatel: 'all' | id
 let openId = null;
 let draft = null; // { lat, lng, place } pro rozpracovanou misi
 let editingPlayerId = null; // null = nový hráč
+let editingMissionId = null; // null = nová mise
 const celebrated = new Set();
 
 // ---------- pomocné ----------
@@ -404,33 +405,61 @@ function setDraftPlace(lat, lng, place = '') {
   updatePlaceInfo();
 }
 
-function openEditor() {
+// Otevře formulář: bez parametru pro novou misi, s misí pro úpravu.
+function openEditor(mission = null) {
   const list = activePlayers();
-  if (!list.length) {
+  if (!list.length && !mission) {
     toast('Nejdřív přidej hráče přes 👥.');
     openPlayers();
     return;
   }
+  editingMissionId = mission?.id || null;
+  $('#editor-title').textContent = mission ? 'Upravit misi' : 'Nová mise';
+  $('#editor-submit').textContent = mission ? 'Uložit změny' : 'Zadat misi';
   $('#editor-form').reset();
+  const options = [...list];
+  // Mise smazaného hráče: nabídni i jeho, ať se přiřazení omylem nezmění.
+  if (mission && !options.some((p) => p.id === mission.playerId)) {
+    const gone = playerById(mission.playerId);
+    if (gone) options.push(gone);
+  }
   const sel = $('#m-player');
-  sel.replaceChildren(...list.map((p) => new Option(`${playerName(p)} (${RELATIONS[p.relation].label.toLowerCase()})`, p.id)));
-  sel.value = filter !== 'all' && list.some((p) => p.id === filter) ? filter : list[0].id;
+  sel.replaceChildren(...options.map((p) => new Option(`${playerName(p)} (${RELATIONS[p.relation].label.toLowerCase()})`, p.id)));
+  if (mission) {
+    sel.value = mission.playerId;
+    $('#m-title').value = mission.title || '';
+    $('#m-desc').value = mission.description || '';
+    typeSelect.value = MISSION_TYPES[mission.type] ? mission.type : 'custom';
+    $('#m-reward').value = mission.reward || '';
+    $('#m-due').value = mission.due || '';
+  } else {
+    sel.value = filter !== 'all' && list.some((p) => p.id === filter) ? filter : list[0].id;
+  }
   presetGrid.querySelectorAll('.preset').forEach((x) => x.classList.remove('active'));
   $('#m-results').replaceChildren();
   draft = null;
   map?.enablePicking(null);
   map?.enablePicking((lat, lng) => setDraftPlace(lat, lng), typeSelect.value);
+  if (mission && hasLocation(mission)) setDraftPlace(mission.lat, mission.lng, mission.place || '');
   updatePlaceInfo();
   openDialog($('#editor'));
 }
 
 function closeEditor() {
+  editingMissionId = null;
   $('#editor').close();
   $('#pick-banner').hidden = true;
   map?.enablePicking(null);
 }
 
-$('#new-mission').addEventListener('click', openEditor);
+$('#new-mission').addEventListener('click', () => openEditor());
+
+$('#card-edit').addEventListener('click', () => {
+  const m = allMissions.find((x) => x.id === openId);
+  if (!m) return;
+  $('#card').close();
+  openEditor(m);
+});
 $('#editor-cancel').addEventListener('click', closeEditor);
 $('#editor').addEventListener('cancel', () => map?.enablePicking(null));
 
@@ -507,7 +536,7 @@ $('#editor-form').addEventListener('submit', (e) => {
   const title = $('#m-title').value.trim();
   const playerId = $('#m-player').value;
   if (!title || !playerId) return;
-  const mission = {
+  const fields = {
     title,
     playerId,
     description: $('#m-desc').value.trim(),
@@ -517,10 +546,26 @@ $('#editor-form').addEventListener('submit', (e) => {
     lat: draft && hasLocation(draft) ? draft.lat : null,
     lng: draft && hasLocation(draft) ? draft.lng : null,
     place: draft?.place || '',
-    done: false,
-    createdAt: Date.now(),
   };
+  const editId = editingMissionId;
   closeEditor();
+
+  if (editId) {
+    const before = allMissions.find((x) => x.id === editId);
+    run(store.update(editId, { ...fields, editedAt: Date.now() }));
+    toast('✏️ Mise upravena');
+    // Přehozená aktivní mise přijde novému hráči jako nová.
+    if (before && before.playerId !== playerId && !before.done) {
+      const np = playerById(playerId);
+      notify(np?.id, np?.push, {
+        title: '🎯 Nová mise',
+        body: fields.reward ? `${fields.title} · odměna: ${fields.reward}` : fields.title,
+      });
+    }
+    return;
+  }
+
+  const mission = { ...fields, done: false, createdAt: Date.now() };
   run(store.add(mission));
   toast(`🎯 Mise zadána → ${playerName(playerById(playerId))}`);
   const p = playerById(playerId);
