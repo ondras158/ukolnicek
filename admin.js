@@ -183,7 +183,8 @@ function renderGoogle() {
   if (has && !$('#gs-key').value) $('#gs-key').value = config.googleMapsKey;
 }
 
-$('#gs-referrer').textContent = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}*`;
+// Prohlížeč posílá Googlu u hledání jen doménu (bez cesty), proto omezení na celou doménu.
+$('#gs-referrer').textContent = `${location.origin}/*`;
 
 $('#gs-save').addEventListener('click', async () => {
   const key = $('#gs-key').value.trim();
