@@ -1,21 +1,34 @@
 # Mise
 
-Herní úkolníček pro dva. **Zadavatel** vytváří mise (popis, špendlík na mapě, odměna)
-a **hráčka** je plní. Splněná mise skončí velkou obrazovkou „MISE SPLNĚNA“ s odměnou.
+Herní úkolníček. **Zadavatel** vytváří mise (popis, špendlík na mapě, odměna)
+pro jednoho nebo víc **hráčů** (partnerka, partner, kamarádka, kamarád) a ti je plní.
+Splněná mise skončí velkou obrazovkou „MISE SPLNĚNA“ s odměnou.
 
 ## Jak to funguje
 
-- **Role:** při prvním otevření si každý telefon vybere „Jsem hráčka“ nebo „Jsem zadavatel“.
+- **Kdo drží telefon:** při prvním otevření se vybere „Zadávám mise“ nebo konkrétní hráč.
   Volba se pamatuje v prohlížeči a v patičce jde přepnout. (Nejde o zabezpečení, jen o pohodlí.)
-- **Profil hráčky:** zadavatel klepne na 👤 a vyplní jméno a fotku. Fotka se zmenší a uloží
-  přímo do databáze, není potřeba nic dalšího nastavovat.
-- **Nová mise:** vyber šablonu (🌹 Kup kytku, 🛒 Nákup, ☕ Přines kafe, 💘 Rande, 🍝 Vyzvedni jídlo,
-  📦 Vyzvedni balík, ⭐ Vlastní). Šablona předvyplní název, popis, typ a odměnu, vše jde upravit.
-  Místo vybereš hledáním adresy, klepnutím do mapy („Vybrat na mapě“) nebo „Moje poloha“.
-  Mise může být i bez místa a s termínem.
-- **Mapa:** OpenStreetMap (zdarma, bez klíče). Každý typ mise má vlastní ikonku a barvu špendlíku.
-- **Hráčka:** klepne na špendlík nebo misi v seznamu, může si nechat navigovat (otevře mapy v telefonu)
-  a misi splnit. Zadavatel se to dozví hned (sdílený režim).
+- **Hráči:** zadavatel je spravuje přes 👥 – jméno, fotka a vztah (partnerka / partner /
+  kamarádka / kamarád). Podle vztahu se upraví texty („splnila“ / „splnil“). Fotka se zmenší
+  a uloží přímo do databáze. Smazaný hráč zmizí z appky, ale v historii zůstane.
+- **Nová mise:** vybereš, pro koho je, a šablonu (🌹 Kup kytku, 🛒 Nákup, ☕ Přines kafe, 💘 Rande,
+  🍝 Vyzvedni jídlo, 📦 Vyzvedni balík, ⭐ Vlastní). Šablona předvyplní název, popis, typ a odměnu.
+  Místo vybereš hledáním adresy, klepnutím do mapy nebo „Moje poloha“. Mise může být i bez místa.
+- **Mapa:** OpenStreetMap (zdarma, bez klíče). Každý typ mise má vlastní ikonku a barvu.
+  Zadavatel si nahoře přepíná **Všichni / jednotliví hráči**; ve „Všichni“ mají špendlíky písmeno hráče.
+- **Hráč** vidí jen svoje mise, může si nechat navigovat a misi splnit. Zadavatel to hned uvidí.
+- **Mazání** mise ji jen skryje – v historii zůstane.
+
+## Historie (pro zadavatele)
+
+Stránka **`admin.html`** (např. `https://<uživatel>.github.io/ukolnicek/admin.html`, odkaz
+„📜 Historie“ je i v patičce u zadavatele) ukazuje:
+
+- souhrn pro každého hráče: splněno, aktivní, smazáno, průměrná doba splnění,
+- všechny mise včetně smazaných: kdy zadáno, kdy splněno, jak dlouho to trvalo, odměna, stav,
+- filtr podle hráče a stavu.
+
+Stránka nemá heslo – kdo zná adresu, historii uvidí.
 
 ## Spuštění
 
@@ -49,15 +62,16 @@ proto je potřeba jednou upravit pravidla:
 
 Pokud chceš mít dál přístupná i stará data z Úkolníčku, přidej vedle stejný blok pro `/tasks/{taskId}`.
 
-> **Pozor:** s těmito pravidly může mise číst a měnit kdokoli, kdo zná adresu stránky. Pro dva lidi
-> to stačí. Údaje v `firebase-config.js` nejsou tajné.
+> **Pozor:** s těmito pravidly může mise číst a měnit kdokoli, kdo zná adresu stránky. Pro pár
+> lidí to stačí. Údaje v `firebase-config.js` nejsou tajné.
 
 Když `firebase-config.js` obsahuje `null`, ukládá se všechno jen v prohlížeči.
 
 ## Vývoj
 
-- `missions.js` – typy misí, šablony, řazení (čistá logika, testy: `npm test`)
+- `missions.js` – typy misí, šablony, hráči, řazení, statistiky (čistá logika, testy: `npm test`)
 - `map.js` – mapa (Leaflet) a hledání adres (Nominatim)
 - `photo.js` – zmenšení fotky
 - `store.js` – úložiště (Firestore / localStorage)
 - `app.js` – obrazovky a ovládání
+- `admin.html`, `admin.js`, `admin.css` – historie

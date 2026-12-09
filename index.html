@@ -14,8 +14,10 @@
   <section id="role-screen" class="role-screen" hidden>
     <h1 class="logo">MISE</h1>
     <p class="tagline">Kdo drží tenhle telefon?</p>
-    <button class="role-btn" data-role="player">🎮 Jsem hráčka<small>plním mise</small></button>
-    <button class="role-btn" data-role="giver">📋 Jsem zadavatel<small>vytvářím mise</small></button>
+    <button class="role-btn" data-role="giver">📋 Zadávám mise<small>vytvářím mise pro ostatní</small></button>
+    <p class="tagline small" id="role-players-label">Plním mise:</p>
+    <div id="role-players" class="role-players"></div>
+    <p class="tagline small" id="role-no-players" hidden>Zatím tu není žádný hráč. Zadavatel ho přidá přes 👥.</p>
   </section>
 
   <main class="app" id="app" hidden>
@@ -23,12 +25,15 @@
       <div class="avatar" id="hud-avatar"><img id="hud-photo" alt="" hidden><span id="hud-initial">?</span></div>
       <div class="hud-text">
         <p class="hud-name" id="hud-name">Hráčka</p>
+        <p class="hud-relation" id="hud-relation"></p>
         <p class="hud-stats"><span class="star">★</span> <span id="hud-done">0</span> splněno · <span id="hud-active">0</span> aktivní</p>
       </div>
       <div class="hud-actions giver-only">
-        <button id="open-profile" class="icon-btn" title="Profil hráčky">👤</button>
+        <button id="open-players" class="icon-btn" title="Hráči">👥</button>
       </div>
     </header>
+
+    <nav id="player-filter" class="player-filter giver-only" aria-label="Zobrazit mise hráče"></nav>
 
     <p class="error" id="error" role="alert" hidden></p>
     <p class="mode" id="mode"></p>
@@ -58,6 +63,7 @@
 
     <footer class="footer">
       <span id="role-label"></span> · <button id="switch-role" class="link">Přepnout roli</button>
+      <span class="giver-only"> · <a href="admin.html" class="link">📜 Historie</a></span>
     </footer>
   </main>
 
@@ -89,6 +95,9 @@
   <dialog id="editor" class="sheet">
     <form id="editor-form" method="dialog" autocomplete="off">
       <h2 class="sheet-title">Nová mise</h2>
+      <label class="field">Pro koho
+        <select id="m-player" required></select>
+      </label>
       <p class="label">Šablona</p>
       <div id="preset-grid" class="preset-grid"></div>
 
@@ -130,18 +139,33 @@
     </form>
   </dialog>
 
-  <!-- Profil hráčky -->
+  <!-- Seznam hráčů -->
+  <dialog id="players" class="sheet">
+    <h2 class="sheet-title">Hráči</h2>
+    <ul id="players-list" class="players-list"></ul>
+    <div class="sheet-actions">
+      <button type="button" id="players-close" class="link">Zavřít</button>
+      <button type="button" id="player-add" class="primary">＋ Přidat hráče</button>
+    </div>
+  </dialog>
+
+  <!-- Úprava hráče -->
   <dialog id="profile" class="sheet">
     <form id="profile-form" method="dialog" autocomplete="off">
-      <h2 class="sheet-title">Hráčka</h2>
+      <h2 class="sheet-title" id="profile-title">Hráč</h2>
       <div class="profile-photo">
         <div class="avatar big"><img id="p-preview" alt="" hidden><span id="p-initial">?</span></div>
         <label class="btn">📷 Nahrát fotku<input id="p-photo" type="file" accept="image/*" hidden></label>
       </div>
       <label class="field">Jméno
-        <input id="p-name" type="text" maxlength="30" required placeholder="Jméno partnerky">
+        <input id="p-name" type="text" maxlength="30" required placeholder="Jméno">
+      </label>
+      <label class="field">Kdo to je
+        <select id="p-relation"></select>
       </label>
       <div class="sheet-actions">
+        <button type="button" id="profile-delete" class="danger">Smazat hráče</button>
+        <span class="spacer"></span>
         <button type="button" id="profile-cancel" class="link">Zrušit</button>
         <button type="submit" class="primary">Uložit</button>
       </div>

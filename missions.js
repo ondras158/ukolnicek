@@ -39,8 +39,9 @@ export function sortMissions(list) {
 }
 
 export function stats(list) {
-  const done = list.filter((m) => m.done).length;
-  return { active: list.length - done, done };
+  const live = list.filter((m) => !m.deleted);
+  const done = live.filter((m) => m.done).length;
+  return { active: live.length - done, done };
 }
 
 export function hasLocation(m) {
@@ -75,4 +76,75 @@ export function todayISO() {
   const d = new Date();
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   return d.toISOString().slice(0, 10);
+}
+
+// ---------- hráči ----------
+
+export const LEGACY_PLAYER = '_profile';
+
+export const RELATIONS = {
+  partnerka: { label: 'Partnerka', female: true },
+  partner:   { label: 'Partner',   female: false },
+  kamaradka: { label: 'Kamarádka', female: true },
+  kamarad:   { label: 'Kamarád',   female: false },
+};
+
+function isPlayerDoc(d) {
+  return d.kind === 'player' || (d.id === LEGACY_PLAYER && !!d.name);
+}
+
+// Hráči z dokumentů kolekce. Starý profil (_profile) je první hráč, partnerka.
+export function playersFrom(items) {
+  return items
+    .filter(isPlayerDoc)
+    .map((d) => ({ ...d, relation: RELATIONS[d.relation] ? d.relation : 'partnerka' }))
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+}
+
+// Mise z dokumentů kolekce. Mise bez playerId patří starému profilu.
+export function missionsFrom(items) {
+  return items
+    .filter((d) => !isPlayerDoc(d) && d.id !== LEGACY_PLAYER && d.title)
+    .map((d) => ({ ...d, playerId: d.playerId || LEGACY_PLAYER }));
+}
+
+// Mužský/ženský tvar podle vztahu hráče (bez hráče ženský – původní nastavení).
+export function fem(player, male, female) {
+  const r = RELATIONS[player?.relation];
+  return !r || r.female ? female : male;
+}
+
+export function missionStatus(m) {
+  if (m.deleted) return 'deleted';
+  return m.done ? 'done' : 'active';
+}
+
+export function durationMs(m) {
+  if (!m.done && !m.doneAt) return null;
+  if (typeof m.createdAt !== 'number' || typeof m.doneAt !== 'number') return null;
+  return Math.max(0, m.doneAt - m.createdAt);
+}
+
+export function formatDuration(ms) {
+  if (ms == null) return '—';
+  const min = Math.floor(ms / 60000);
+  if (min < 1) return 'pár vteřin';
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return min % 60 ? `${h} h ${min % 60} min` : `${h} h`;
+  const d = Math.floor(h / 24);
+  const dLabel = d === 1 ? 'den' : d <= 4 ? 'dny' : 'dní';
+  return d < 3 && h % 24 ? `${d} ${dLabel} ${h % 24} h` : `${d} ${dLabel}`;
+}
+
+export function playerStats(list, playerId) {
+  const mine = list.filter((m) => m.playerId === playerId);
+  const done = mine.filter((m) => missionStatus(m) === 'done');
+  const durations = done.map(durationMs).filter((x) => x != null);
+  return {
+    active: mine.filter((m) => missionStatus(m) === 'active').length,
+    done: done.length,
+    deleted: mine.filter((m) => m.deleted).length,
+    avgMs: durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null,
+  };
 }

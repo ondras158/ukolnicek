@@ -2,22 +2,27 @@ import { createStore } from './store.js';
 import { createMap, searchAddress } from './map.js';
 import { resizeImage } from './photo.js';
 import {
-  MISSION_TYPES, PRESETS, typeOf, sortMissions, stats, navUrl, formatDue, todayISO, hasLocation,
+  MISSION_TYPES, PRESETS, RELATIONS, typeOf, sortMissions, stats, navUrl, formatDue, todayISO,
+  hasLocation, playersFrom, missionsFrom, fem,
 } from './missions.js';
 
-const PROFILE_ID = '_profile';
 const ROLE_KEY = 'ukolnicek.role';
+const FILTER_KEY = 'ukolnicek.filter';
 
 const $ = (sel) => document.querySelector(sel);
 
 let store;
 let map = null;
-let missions = [];
-let profile = {};
+let allMissions = []; // včetně smazaných
+let players = [];
+let loaded = false;
+// role: 'giver' | 'player:<id>' | null
 let role = localStorage.getItem(ROLE_KEY);
+let filter = localStorage.getItem(FILTER_KEY) || 'all'; // zadavatel: 'all' | id hráče
 let openId = null;
 let draft = null; // { lat, lng, place } pro rozpracovanou misi
-let celebrated = new Set(); // mise, u kterých už hráčka viděla „splněna“
+let editingPlayerId = null; // null = nový hráč
+const celebrated = new Set();
 
 // ---------- pomocné ----------
 
@@ -37,11 +42,21 @@ function toast(text) {
   el.textContent = text;
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 2500);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 3000);
 }
 
-function playerName() {
-  return profile.name || 'Hráčka';
+function newPlayerId() {
+  const rnd = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+  return `player_${rnd}`;
+}
+
+const isGiver = () => role === 'giver';
+const myPlayerId = () => (role?.startsWith('player:') ? role.slice(7) : null);
+const playerById = (id) => players.find((p) => p.id === id);
+const activePlayers = () => players.filter((p) => !p.deleted);
+
+function playerName(p) {
+  return p?.name || 'Hráč';
 }
 
 function setAvatar(img, initial, photo, name) {
@@ -51,37 +66,91 @@ function setAvatar(img, initial, photo, name) {
   initial.textContent = (name || '?').charAt(0).toUpperCase();
 }
 
+function avatarEl(p, cls = 'avatar small') {
+  const wrap = document.createElement('span');
+  wrap.className = cls;
+  const img = document.createElement('img');
+  img.alt = '';
+  const ini = document.createElement('span');
+  wrap.append(img, ini);
+  setAvatar(img, ini, p?.photo, p?.name);
+  return wrap;
+}
+
 function openDialog(d) {
   if (!d.open) d.showModal();
 }
 
+// Mise, které má aktuální obrazovka ukazovat (bez smazaných).
+function visibleMissions() {
+  const live = allMissions.filter((m) => !m.deleted);
+  if (isGiver()) {
+    const alive = new Set(activePlayers().map((p) => p.id));
+    const own = live.filter((m) => alive.has(m.playerId) || !playerById(m.playerId));
+    return filter === 'all' ? own : own.filter((m) => m.playerId === filter);
+  }
+  const me = myPlayerId();
+  return live.filter((m) => m.playerId === me);
+}
+
 // ---------- role ----------
 
+function renderRoleScreen() {
+  const list = activePlayers();
+  const box = $('#role-players');
+  box.replaceChildren(...list.map((p) => {
+    const b = document.createElement('button');
+    b.className = 'role-btn player-btn';
+    b.append(avatarEl(p));
+    const t = document.createElement('span');
+    t.className = 'player-btn-text';
+    t.textContent = `🎮 ${playerName(p)}`;
+    const sm = document.createElement('small');
+    sm.textContent = RELATIONS[p.relation].label;
+    t.append(sm);
+    b.append(t);
+    b.addEventListener('click', () => setRole(`player:${p.id}`));
+    return b;
+  }));
+  $('#role-players-label').hidden = !list.length;
+  $('#role-no-players').hidden = !!list.length || !loaded;
+}
+
+function setRole(r) {
+  role = r;
+  if (r) localStorage.setItem(ROLE_KEY, r);
+  else localStorage.removeItem(ROLE_KEY);
+  applyRole();
+}
+
 function applyRole() {
-  const isGiver = role === 'giver';
-  document.body.classList.toggle('giver', isGiver);
-  document.body.classList.toggle('player', !isGiver);
-  $('#role-screen').hidden = !!role;
-  $('#app').hidden = !role;
-  $('#role-label').textContent = isGiver ? '📋 Zadavatel' : `🎮 ${playerName()}`;
-  if (role && !map) initMap();
+  // Stará hodnota z verze pro jednoho hráče.
+  if (role === 'player' && loaded) {
+    const list = activePlayers();
+    role = list.length === 1 ? `player:${list[0].id}` : null;
+    if (role) localStorage.setItem(ROLE_KEY, role); else localStorage.removeItem(ROLE_KEY);
+  }
+  // Hráč, který mezitím zmizel.
+  if (myPlayerId() && loaded && !activePlayers().some((p) => p.id === myPlayerId())) {
+    role = null;
+    localStorage.removeItem(ROLE_KEY);
+  }
+  const valid = isGiver() || !!myPlayerId();
+  document.body.classList.toggle('giver', isGiver());
+  document.body.classList.toggle('player', !isGiver());
+  $('#role-screen').hidden = valid;
+  $('#app').hidden = !valid;
+  if (!valid) {
+    renderRoleScreen();
+    return;
+  }
+  if (!map) initMap();
   map?.invalidate();
   render();
 }
 
-document.querySelectorAll('.role-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    role = btn.dataset.role;
-    localStorage.setItem(ROLE_KEY, role);
-    applyRole();
-  });
-});
-
-$('#switch-role').addEventListener('click', () => {
-  role = null;
-  localStorage.removeItem(ROLE_KEY);
-  applyRole();
-});
+document.querySelector('.role-btn[data-role="giver"]').addEventListener('click', () => setRole('giver'));
+$('#switch-role').addEventListener('click', () => setRole(null));
 
 // ---------- mapa ----------
 
@@ -101,7 +170,9 @@ function missionItem(m) {
   li.style.setProperty('--c', t.color);
   li.querySelector('.m-icon').textContent = t.icon;
   li.querySelector('.m-title').textContent = m.title;
-  const meta = [t.label];
+  const meta = [];
+  if (isGiver() && filter === 'all') meta.push(`👤 ${playerName(playerById(m.playerId))}`);
+  meta.push(t.label);
   const due = formatDue(m.due, todayISO());
   if (due && !m.done) meta.push(`⏱ ${due}`);
   if (!hasLocation(m)) meta.push('bez místa');
@@ -112,44 +183,95 @@ function missionItem(m) {
   return li;
 }
 
-function render() {
-  const all = sortMissions(missions);
-  const active = all.filter((m) => !m.done);
-  const done = all.filter((m) => m.done);
-  const s = stats(missions);
+function renderFilter() {
+  const nav = $('#player-filter');
+  const list = activePlayers();
+  if (filter !== 'all' && !list.some((p) => p.id === filter)) filter = 'all';
+  const chip = (id, label, p) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (filter === id ? ' active' : '');
+    if (p) b.append(avatarEl(p, 'avatar tiny'));
+    b.append(document.createTextNode(label));
+    b.addEventListener('click', () => {
+      filter = id;
+      localStorage.setItem(FILTER_KEY, id);
+      render();
+    });
+    return b;
+  };
+  nav.replaceChildren(chip('all', 'Všichni'), ...list.map((p) => chip(p.id, playerName(p), p)));
+  nav.hidden = list.length < 2;
+}
 
-  $('#hud-name').textContent = playerName();
+function renderHud(visible) {
+  const s = stats(visible);
+  let p = null;
+  if (isGiver()) {
+    if (filter !== 'all') p = playerById(filter);
+    else if (activePlayers().length === 1) p = activePlayers()[0];
+  } else {
+    p = playerById(myPlayerId());
+  }
+  if (p) {
+    $('#hud-name').textContent = playerName(p);
+    $('#hud-relation').textContent = RELATIONS[p.relation].label;
+    setAvatar($('#hud-photo'), $('#hud-initial'), p.photo, p.name);
+  } else {
+    $('#hud-name').textContent = activePlayers().length ? 'Všichni hráči' : 'Žádný hráč';
+    $('#hud-relation').textContent = activePlayers().length ? '' : 'Přidej hráče přes 👥';
+    $('#hud-photo').hidden = true;
+    $('#hud-initial').hidden = false;
+    $('#hud-initial').textContent = '★';
+  }
   $('#hud-done').textContent = s.done;
   $('#hud-active').textContent = s.active;
-  setAvatar($('#hud-photo'), $('#hud-initial'), profile.photo, profile.name);
-  if (role === 'player') $('#role-label').textContent = `🎮 ${playerName()}`;
+  $('#role-label').textContent = isGiver() ? '📋 Zadavatel' : `🎮 ${playerName(p)}`;
+}
+
+function render() {
+  if (!isGiver() && !myPlayerId()) return;
+  if (isGiver()) renderFilter();
+  const visible = visibleMissions();
+  const all = sortMissions(visible);
+  const active = all.filter((m) => !m.done);
+  const done = all.filter((m) => m.done);
+
+  renderHud(visible);
 
   $('#active-list').replaceChildren(...active.map(missionItem));
   $('#active-empty').hidden = active.length > 0;
-  $('#active-empty').textContent = role === 'giver'
-    ? 'Žádná aktivní mise. Zadej novou!'
+  $('#active-empty').textContent = isGiver()
+    ? (activePlayers().length ? 'Žádná aktivní mise. Zadej novou!' : 'Nejdřív přidej hráče přes 👥.')
     : 'Zatím žádná mise. Čekej na zadání…';
 
   $('#done-list').replaceChildren(...done.map(missionItem));
   $('#done-count').textContent = done.length ? `(${done.length})` : '';
   $('#done-section').hidden = done.length === 0;
 
-  map?.setMissions(active, (m) => openCard(m.id));
+  const badge = isGiver() && filter === 'all' && activePlayers().length > 1
+    ? (m) => playerName(playerById(m.playerId)).charAt(0).toUpperCase()
+    : () => '';
+  map?.setMissions(active, (m) => openCard(m.id), badge);
 
   if (openId) {
-    const m = missions.find((x) => x.id === openId);
+    const m = allMissions.find((x) => x.id === openId && !x.deleted);
     if (m) fillCard(m);
     else $('#card').close();
   }
+  if ($('#players').open) renderPlayersList();
 }
 
 // ---------- karta mise ----------
 
 function fillCard(m) {
   const t = typeOf(m.type);
+  const p = playerById(m.playerId);
   $('#card').style.setProperty('--c', t.color);
   $('#card-icon').textContent = t.icon;
-  $('#card-type').textContent = m.done ? `${t.label} · splněno` : t.label;
+  const typeLine = [t.label];
+  if (isGiver()) typeLine.push(playerName(p));
+  if (m.done) typeLine.push(fem(p, 'splnil', 'splnila'));
+  $('#card-type').textContent = typeLine.join(' · ');
   $('#card-title').textContent = m.title;
   $('#card-desc').textContent = m.description || '';
   $('#card-desc').hidden = !m.description;
@@ -162,11 +284,11 @@ function fillCard(m) {
   $('#card-nav').hidden = !url || m.done;
   if (url) $('#card-nav').href = url;
   $('#card-complete').hidden = !!m.done;
-  $('#card-reopen').hidden = !m.done || role !== 'giver';
+  $('#card-reopen').hidden = !m.done || !isGiver();
 }
 
 function openCard(id) {
-  const m = missions.find((x) => x.id === id);
+  const m = allMissions.find((x) => x.id === id);
   if (!m) return;
   openId = id;
   fillCard(m);
@@ -178,7 +300,7 @@ $('#card').addEventListener('close', () => { openId = null; });
 $('#card-close').addEventListener('click', () => $('#card').close());
 
 $('#card-complete').addEventListener('click', () => {
-  const m = missions.find((x) => x.id === openId);
+  const m = allMissions.find((x) => x.id === openId);
   if (!m) return;
   $('#card').close();
   celebrated.add(m.id);
@@ -192,16 +314,19 @@ $('#card-reopen').addEventListener('click', () => {
   run(store.update(id, { done: false, doneAt: null }));
 });
 
+// Mazání je „měkké“: mise zmizí z appky, ale zůstane v historii (admin.html).
 $('#card-delete').addEventListener('click', () => {
-  const m = missions.find((x) => x.id === openId);
-  if (!m || !confirm(`Smazat misi „${m.title}“?`)) return;
+  const m = allMissions.find((x) => x.id === openId);
+  if (!m || !confirm(`Smazat misi „${m.title}“? V historii zůstane.`)) return;
   $('#card').close();
-  run(store.remove([m.id]));
+  run(store.update(m.id, { deleted: true, deletedAt: Date.now() }));
 });
 
 $('#clear-done').addEventListener('click', () => {
-  const ids = missions.filter((m) => m.done).map((m) => m.id);
-  if (ids.length && confirm(`Smazat ${ids.length} splněných misí?`)) run(store.remove(ids));
+  const ids = visibleMissions().filter((m) => m.done).map((m) => m.id);
+  if (!ids.length || !confirm(`Skrýt ${ids.length} splněných misí? V historii zůstanou.`)) return;
+  const now = Date.now();
+  ids.forEach((id) => run(store.update(id, { deleted: true, deletedAt: now })));
 });
 
 // ---------- mise splněna ----------
@@ -267,7 +392,16 @@ function setDraftPlace(lat, lng, place = '') {
 }
 
 function openEditor() {
+  const list = activePlayers();
+  if (!list.length) {
+    toast('Nejdřív přidej hráče přes 👥.');
+    openPlayers();
+    return;
+  }
   $('#editor-form').reset();
+  const sel = $('#m-player');
+  sel.replaceChildren(...list.map((p) => new Option(`${playerName(p)} (${RELATIONS[p.relation].label.toLowerCase()})`, p.id)));
+  sel.value = filter !== 'all' && list.some((p) => p.id === filter) ? filter : list[0].id;
   presetGrid.querySelectorAll('.preset').forEach((x) => x.classList.remove('active'));
   $('#m-results').replaceChildren();
   draft = null;
@@ -358,9 +492,11 @@ $('#m-search').addEventListener('keydown', (e) => {
 $('#editor-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const title = $('#m-title').value.trim();
-  if (!title) return;
+  const playerId = $('#m-player').value;
+  if (!title || !playerId) return;
   const mission = {
     title,
+    playerId,
     description: $('#m-desc').value.trim(),
     type: typeSelect.value,
     reward: $('#m-reward').value.trim(),
@@ -373,19 +509,67 @@ $('#editor-form').addEventListener('submit', (e) => {
   };
   closeEditor();
   run(store.add(mission));
-  toast('Mise zadána 🎯');
+  toast(`🎯 Mise zadána → ${playerName(playerById(playerId))}`);
 });
 
-// ---------- profil hráčky ----------
+// ---------- hráči ----------
+
+const relationSelect = $('#p-relation');
+Object.entries(RELATIONS).forEach(([key, r]) => relationSelect.add(new Option(r.label, key)));
+
+function renderPlayersList() {
+  const ul = $('#players-list');
+  const list = activePlayers();
+  if (!list.length) {
+    const li = document.createElement('li');
+    li.className = 'muted';
+    li.textContent = 'Zatím žádný hráč.';
+    ul.replaceChildren(li);
+    return;
+  }
+  ul.replaceChildren(...list.map((p) => {
+    const li = document.createElement('li');
+    li.className = 'player-row';
+    li.append(avatarEl(p));
+    const txt = document.createElement('span');
+    txt.className = 'player-row-text';
+    const s = stats(allMissions.filter((m) => m.playerId === p.id));
+    txt.textContent = playerName(p);
+    const sm = document.createElement('small');
+    sm.textContent = `${RELATIONS[p.relation].label} · ★ ${s.done} · ${s.active} aktivní`;
+    txt.append(sm);
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.textContent = 'Upravit';
+    edit.addEventListener('click', () => openProfile(p.id));
+    li.append(txt, edit);
+    return li;
+  }));
+}
+
+function openPlayers() {
+  renderPlayersList();
+  openDialog($('#players'));
+}
+
+$('#open-players').addEventListener('click', openPlayers);
+$('#players-close').addEventListener('click', () => $('#players').close());
+$('#player-add').addEventListener('click', () => openProfile(null));
 
 let pendingPhoto;
 
-$('#open-profile').addEventListener('click', () => {
-  pendingPhoto = profile.photo || null;
-  $('#p-name').value = profile.name || '';
-  setAvatar($('#p-preview'), $('#p-initial'), pendingPhoto, profile.name);
+function openProfile(id) {
+  editingPlayerId = id;
+  const p = id ? playerById(id) : null;
+  pendingPhoto = p?.photo || null;
+  $('#profile-title').textContent = p ? 'Upravit hráče' : 'Nový hráč';
+  $('#p-name').value = p?.name || '';
+  relationSelect.value = p?.relation || 'partnerka';
+  $('#profile-delete').hidden = !p;
+  setAvatar($('#p-preview'), $('#p-initial'), pendingPhoto, p?.name);
+  $('#players').close();
   openDialog($('#profile'));
-});
+}
 
 $('#p-photo').addEventListener('change', async (e) => {
   const file = e.target.files[0];
@@ -403,35 +587,64 @@ $('#p-name').addEventListener('input', () => {
   setAvatar($('#p-preview'), $('#p-initial'), pendingPhoto, $('#p-name').value);
 });
 
-$('#profile-cancel').addEventListener('click', () => $('#profile').close());
+function backToPlayers() {
+  $('#profile').close();
+  openPlayers();
+}
+
+$('#profile-cancel').addEventListener('click', backToPlayers);
 
 $('#profile-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const name = $('#p-name').value.trim();
   if (!name) return;
-  $('#profile').close();
-  run(store.set(PROFILE_ID, { name, photo: pendingPhoto || null }));
+  const data = { kind: 'player', name, photo: pendingPhoto || null, relation: relationSelect.value };
+  if (editingPlayerId) {
+    run(store.set(editingPlayerId, data));
+  } else {
+    run(store.set(newPlayerId(), { ...data, createdAt: Date.now() }));
+  }
+  backToPlayers();
+});
+
+// Hráč se nemaže natrvalo, aby v historii zůstalo jeho jméno u misí.
+$('#profile-delete').addEventListener('click', () => {
+  const p = playerById(editingPlayerId);
+  if (!p) return;
+  const open = allMissions.filter((m) => m.playerId === p.id && !m.done && !m.deleted);
+  const extra = open.length ? ` Jeho ${open.length} aktivní mise se skryjí.` : '';
+  if (!confirm(`Smazat hráče ${playerName(p)}?${extra} Historie zůstane.`)) return;
+  const now = Date.now();
+  run(store.set(p.id, { kind: 'player', deleted: true, deletedAt: now }));
+  open.forEach((m) => run(store.update(m.id, { deleted: true, deletedAt: now })));
+  backToPlayers();
 });
 
 // ---------- start ----------
 
 function onData(items) {
-  const prof = items.find((x) => x.id === PROFILE_ID);
-  profile = prof || {};
-  const fresh = items.filter((x) => x.id !== PROFILE_ID && x.title);
+  const nextPlayers = playersFrom(items);
+  const next = missionsFrom(items);
 
-  // Zadavatel uvidí oslavu, když hráčka mezitím misi splnila.
-  if (role === 'giver' && missions.length) {
-    fresh.forEach((m) => {
-      const before = missions.find((x) => x.id === m.id);
+  // Zadavatel uvidí upozornění, když hráč mezitím misi splnil.
+  if (isGiver() && loaded) {
+    next.forEach((m) => {
+      const before = allMissions.find((x) => x.id === m.id);
       if (before && !before.done && m.done && !celebrated.has(m.id)) {
         celebrated.add(m.id);
-        toast(`★ ${playerName()} splnila misi „${m.title}“`);
+        const p = nextPlayers.find((x) => x.id === m.playerId);
+        toast(`★ ${playerName(p)} ${fem(p, 'splnil', 'splnila')} misi „${m.title}“`);
       }
     });
   }
-  missions = fresh;
-  render();
+  players = nextPlayers;
+  allMissions = next;
+  const first = !loaded;
+  loaded = true;
+  if (first) applyRole();
+  else if (!isGiver() && !myPlayerId()) renderRoleScreen();
+  else if (myPlayerId() && !activePlayers().some((p) => p.id === myPlayerId())) applyRole();
+  else render();
 }
 
 async function start() {
@@ -442,7 +655,6 @@ async function start() {
     return;
   }
   $('#mode').textContent = store.shared ? '🌐 Sdílené mise' : '💾 Jen v tomto prohlížeči';
-  applyRole();
   store.subscribe(onData, (err) => showError('Mise se nepodařilo načíst. Zkontroluj pravidla Firestore (viz README).', err));
 }
 

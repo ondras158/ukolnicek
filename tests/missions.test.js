@@ -39,3 +39,73 @@ test('formatDue', () => {
   assert.equal(formatDue('2026-12-24', '2026-12-09'), '24. 12.');
   assert.equal(formatDue('', '2026-12-09'), '');
 });
+
+import {
+  RELATIONS, playersFrom, missionsFrom, fem, missionStatus, durationMs, formatDuration, playerStats,
+} from '../missions.js';
+
+test('playersFrom: starý _profile je hráč (partnerka), seřazeno podle vzniku', () => {
+  const items = [
+    { id: 'player_b', kind: 'player', name: 'Eva', relation: 'kamaradka', createdAt: 10 },
+    { id: '_profile', name: 'Kačka', photo: 'x' },
+    { id: 'm1', title: 'Kafe' },
+    { id: '_profile_empty' },
+  ];
+  const players = playersFrom(items);
+  assert.deepEqual(players.map((p) => p.id), ['_profile', 'player_b']);
+  assert.equal(players[0].relation, 'partnerka');
+  assert.equal(players[1].relation, 'kamaradka');
+});
+
+test('playersFrom ignoruje _profile bez jména', () => {
+  assert.equal(playersFrom([{ id: '_profile' }]).length, 0);
+});
+
+test('missionsFrom: jen mise, starým chybí playerId → _profile', () => {
+  const items = [
+    { id: '_profile', name: 'Kačka' },
+    { id: 'player_b', kind: 'player', name: 'Eva' },
+    { id: 'm1', title: 'Kafe' },
+    { id: 'm2', title: 'Kytka', playerId: 'player_b' },
+  ];
+  const ms = missionsFrom(items);
+  assert.deepEqual(ms.map((m) => [m.id, m.playerId]), [['m1', '_profile'], ['m2', 'player_b']]);
+});
+
+test('fem podle vztahu', () => {
+  assert.equal(fem({ relation: 'kamaradka' }, 'splnil', 'splnila'), 'splnila');
+  assert.equal(fem({ relation: 'partner' }, 'splnil', 'splnila'), 'splnil');
+  assert.equal(fem(undefined, 'hráč', 'hráčka'), 'hráčka');
+  for (const r of Object.values(RELATIONS)) assert.equal(typeof r.female, 'boolean');
+});
+
+test('missionStatus', () => {
+  assert.equal(missionStatus({ done: true, deleted: true }), 'deleted');
+  assert.equal(missionStatus({ done: true }), 'done');
+  assert.equal(missionStatus({}), 'active');
+});
+
+test('durationMs a formatDuration', () => {
+  assert.equal(durationMs({ createdAt: 1000, doneAt: 61000 }), 60000);
+  assert.equal(durationMs({ createdAt: 1000 }), null);
+  assert.equal(durationMs({ doneAt: 5 }), null);
+  assert.equal(formatDuration(null), '—');
+  assert.equal(formatDuration(30 * 1000), 'pár vteřin');
+  assert.equal(formatDuration(5 * 60000), '5 min');
+  assert.equal(formatDuration(135 * 60000), '2 h 15 min');
+  assert.equal(formatDuration(26 * 3600000), '1 den 2 h');
+  assert.equal(formatDuration(3 * 86400000), '3 dny');
+  assert.equal(formatDuration(6 * 86400000), '6 dní');
+});
+
+test('playerStats', () => {
+  const ms = [
+    { playerId: 'a', done: true, createdAt: 0, doneAt: 60000 },
+    { playerId: 'a', done: true, createdAt: 0, doneAt: 180000 },
+    { playerId: 'a', done: false },
+    { playerId: 'a', done: false, deleted: true },
+    { playerId: 'b', done: true, createdAt: 0, doneAt: 1 },
+  ];
+  assert.deepEqual(playerStats(ms, 'a'), { active: 1, done: 2, deleted: 1, avgMs: 120000 });
+  assert.deepEqual(playerStats([], 'a'), { active: 0, done: 0, deleted: 0, avgMs: null });
+});

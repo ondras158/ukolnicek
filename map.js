@@ -4,11 +4,16 @@ import { typeOf, hasLocation } from './missions.js';
 const DEFAULT_VIEW = [50.0755, 14.4378]; // Praha
 const VIEW_KEY = 'ukolnicek.view';
 
-function missionIcon(type, extraClass = '') {
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function missionIcon(type, extraClass = '', badge = '') {
   const t = typeOf(type);
+  const b = badge ? `<b class="pin-badge">${escapeHtml(badge)}</b>` : '';
   return L.divIcon({
     className: '',
-    html: `<div class="pin ${extraClass}" style="--c:${t.color}"><span>${t.icon}</span></div>`,
+    html: `<div class="pin ${extraClass}" style="--c:${t.color}"><span>${t.icon}</span></div>${b}`,
     iconSize: [40, 48],
     iconAnchor: [20, 46],
   });
@@ -44,11 +49,11 @@ export function createMap(el) {
   });
 
   const api = {
-    setMissions(list, onClick) {
+    setMissions(list, onClick, badgeFor = () => '') {
       missionLayer.clearLayers();
       const located = list.filter(hasLocation);
       located.forEach((m) => {
-        L.marker([m.lat, m.lng], { icon: missionIcon(m.type, m.done ? 'done' : '') })
+        L.marker([m.lat, m.lng], { icon: missionIcon(m.type, m.done ? 'done' : '', badgeFor(m)) })
           .on('click', () => onClick(m))
           .addTo(missionLayer);
       });
