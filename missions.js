@@ -1,0 +1,78 @@
+// Čistá logika misí: typy, šablony, řazení a formátování. Bez DOM, testuje se v Node.
+
+export const MISSION_TYPES = {
+  flowers:  { label: 'Květiny',    icon: '🌹', color: '#ff3d7f' },
+  shopping: { label: 'Nákup',      icon: '🛒', color: '#2ee6a6' },
+  coffee:   { label: 'Kafe',       icon: '☕', color: '#ffb347' },
+  date:     { label: 'Rande',      icon: '💘', color: '#c86bff' },
+  dinner:   { label: 'Jídlo',      icon: '🍝', color: '#ff7a45' },
+  pickup:   { label: 'Vyzvednout', icon: '📦', color: '#4dc3ff' },
+  custom:   { label: 'Jiná mise',  icon: '⭐', color: '#ffe14d' },
+};
+
+export const PRESETS = [
+  { type: 'flowers', title: 'Kup kytku', description: 'Zastav se v květinářství a vyber kytku, která se ti líbí.', reward: 'Pusa a večer na gauči' },
+  { type: 'shopping', title: 'Nákup', description: 'Dojdi na nákup. Seznam máš ve zprávách.', reward: 'Výběr filmu na dnešní večer' },
+  { type: 'coffee', title: 'Přines kafe', description: 'Vyzvedni kafe a dones ho do cíle. Nesmí vychladnout!', reward: 'Masáž zad (10 minut)' },
+  { type: 'date', title: 'Rande', description: 'Dostav se na místo setkání. Dress code: tak, jak se ti líbí.', reward: 'Večeře na mě' },
+  { type: 'dinner', title: 'Vyzvedni jídlo', description: 'Jídlo je objednané. Vyzvedni ho a dones domů.', reward: 'Já myju nádobí' },
+  { type: 'pickup', title: 'Vyzvedni balík', description: 'Balík čeká na výdejním místě.', reward: 'Čokoláda dle výběru' },
+  { type: 'custom', title: '', description: '', reward: '' },
+];
+
+export function typeOf(key) {
+  return MISSION_TYPES[key] || MISSION_TYPES.custom;
+}
+
+// Aktivní dřív, pak podle termínu (bez termínu na konec), pak nejnovější.
+export function sortMissions(list) {
+  return [...list].sort((a, b) => {
+    if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+    if (a.done) return (b.doneAt || 0) - (a.doneAt || 0);
+    if ((a.due || '') !== (b.due || '')) {
+      if (!a.due) return 1;
+      if (!b.due) return -1;
+      return a.due < b.due ? -1 : 1;
+    }
+    return (b.createdAt || 0) - (a.createdAt || 0);
+  });
+}
+
+export function stats(list) {
+  const done = list.filter((m) => m.done).length;
+  return { active: list.length - done, done };
+}
+
+export function hasLocation(m) {
+  return typeof m.lat === 'number' && typeof m.lng === 'number';
+}
+
+export function navUrl(m) {
+  if (!hasLocation(m)) return null;
+  return `https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}`;
+}
+
+function shiftDays(iso, days) {
+  const d = new Date(iso + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function short(iso, todayIso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return y === Number(todayIso.slice(0, 4)) ? `${d}. ${m}.` : `${d}. ${m}. ${y}`;
+}
+
+export function formatDue(iso, todayIso) {
+  if (!iso) return '';
+  if (iso === todayIso) return 'dnes';
+  if (iso === shiftDays(todayIso, 1)) return 'zítra';
+  if (iso < todayIso) return `po termínu (${short(iso, todayIso)})`;
+  return short(iso, todayIso);
+}
+
+export function todayISO() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+}
