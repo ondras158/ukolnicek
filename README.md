@@ -20,7 +20,7 @@ a odměnu; splněná skončí velkou obrazovkou „MISE SPLNĚNA“.
   odškrtávací seznam; odškrtnuté se ukládají (☑ 3/8).
 - **Mazání** mise ji jen skryje – v historii zůstane.
 
-## Historie (pro zadavatele)
+## Historie
 
 Stránka **`admin.html`** (např. `https://<uživatel>.github.io/ukolnicek/admin.html`, odkaz
 „📜 Historie“ je i v patičce appky) ukazuje:
