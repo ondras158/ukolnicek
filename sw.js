@@ -48,7 +48,12 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const existing = all.find((c) => c.url.startsWith(self.registration.scope));
-    if (existing) return existing.focus();
+    const id = new URL(url, self.registration.scope).searchParams.get('mise');
+    if (existing) {
+      // Už otevřená appka: jen ji přepni na kartu mise.
+      if (id) existing.postMessage({ type: 'open-mission', id });
+      return existing.focus();
+    }
     return self.clients.openWindow(url);
   })());
 });

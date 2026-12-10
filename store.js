@@ -37,7 +37,9 @@ function createLocalStore() {
       cb(read());
     },
     async add(task) {
-      write([...read(), { ...task, id: newId() }]);
+      const id = newId();
+      write([...read(), { ...task, id }]);
+      return id;
     },
     async update(id, changes) {
       write(read().map((t) => (t.id === id ? { ...t, ...changes } : t)));
@@ -74,7 +76,8 @@ async function createFirebaseStore(config) {
       );
     },
     async add(task) {
-      await fs.addDoc(col, task);
+      const ref = await fs.addDoc(col, task);
+      return ref.id;
     },
     async update(id, changes) {
       await fs.updateDoc(fs.doc(db, COLLECTION, id), changes);
