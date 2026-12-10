@@ -21,10 +21,19 @@ a odměnu; splněná skončí velkou obrazovkou „MISE SPLNĚNA“.
   Starší mise se seznamem v popisu fungují dál.
 - **Mazání** mise ji jen skryje – v historii zůstane.
 
+## Společné mise
+
+Při zadávání jde u „Pro koho“ vybrat víc profilů. Společná mise je splněná, když ji
+**potvrdí aspoň dva** z účastníků (u dvou tedy oba); kdo potvrdí, dostane body. Kdo
+potvrdí až po splnění („Byl/a jsem u toho“), body dostane taky. Zadavatel může misi
+uznat za všechny. Do už splněné mise jde přes „Upravit“ přidat dalšího účastníka – body
+se mu dopočítají. Mise ukládá `playerIds` (účastníci), `confirmedBy` (kdo potvrdil)
+a pro starší verze i `playerId` (první účastník).
+
 ## Úrovně a body (XP)
 
 Za splněné mise se sbírají body: **+10 XP** za misi, **+5 XP** když je splněná v termínu
-a **+5 XP** za bleskovku (do 2 hodin od zadání). Mise zadaná sama sobě dává jen **+2 XP** (bez bonusů). Body dávají úroveň s hodností
+a **+5 XP** za bleskovku (do 2 hodin od zadání). Mise zadaná jen sama sobě dává jen **+2 XP** (bez bonusů). Body dávají úroveň s hodností
 (Nováček → Pochůzkář/ka → … → Mistr/Mistryně misí, nad 10. úrovní každých 350 XP další).
 Úroveň a postup jsou vidět v horní liště (klepnutím přehled), u profilů i v historii.
 Počítají se i starší a skryté splněné mise; uznání splnění zadavatelem se počítá stejně.

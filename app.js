@@ -7,7 +7,8 @@ import {
   subscribe, unsubscribe, sendNotification,
 } from './push.js';
 import {
-  MISSION_TYPES, PRESETS, RELATIONS, LEVELS, XP_BASE, XP_ON_TIME, XP_FAST, XP_SELF, missionXp, playerXp, levelFor, rankTitle, typeOf, sortMissions, stats, navUrl, formatDue, todayISO,
+  MISSION_TYPES, PRESETS, RELATIONS, LEVELS, XP_BASE, XP_ON_TIME, XP_FAST, XP_SELF, missionXp, playerXp, levelFor, rankTitle,
+  participants, isParticipant, confirmNeed, confirmedList, creditedPlayers, confirmPatch, acknowledgePatch, reopenPatch, typeOf, sortMissions, stats, navUrl, formatDue, todayISO,
   hasLocation, playersFrom, missionsFrom, fem, parseList, listKey, splitItems, missionList, CONFIG_ID, GIVER_ID, mergeSubscription, removeEndpoints,
 } from './missions.js';
 
@@ -102,9 +103,15 @@ function visibleMissions() {
   const live = allMissions.filter((m) => !m.deleted);
   if (view === 'given') return live.filter((m) => m.createdBy === me);
   if (view === 'all') {
-    return live.filter((m) => !playerById(m.playerId)?.deleted);
+    return live.filter((m) => participants(m).some((id) => !playerById(id)?.deleted));
   }
-  return live.filter((m) => m.playerId === me);
+  return live.filter((m) => isParticipant(m, me));
+}
+
+// „Nikki“, „Nikki a Ondra“, „Nikki, Ondra a PaiMei“
+function namesOf(ids) {
+  const n = ids.map((id) => playerName(playerById(id)));
+  return n.length > 1 ? `${n.slice(0, -1).join(', ')} a ${n[n.length - 1]}` : (n[0] || '');
 }
 
 // ---------- role ----------
@@ -212,11 +219,18 @@ function missionItem(m) {
     return who;
   };
   const sep = () => document.createTextNode(' · ');
+  const who = participants(m);
   if (view === 'mine') {
-    if (m.createdBy && m.createdBy !== m.playerId) metaEl.append(person(m.createdBy, (p) => `${fem(p, 'zadal', 'zadala')} `, ''));
+    const others = who.filter((id) => id !== myPlayerId());
+    others.forEach((id, i) => metaEl.append(...(i ? [document.createTextNode(' + ')] : [document.createTextNode('👥 ')]), person(id, '', '')));
+    if (m.createdBy && !who.includes(m.createdBy)) {
+      if (others.length) metaEl.append(sep());
+      metaEl.append(person(m.createdBy, (p) => `${fem(p, 'zadal', 'zadala')} `, ''));
+    }
   } else {
-    metaEl.append(person(m.playerId, '', '❓ Bez hráče'));
-    if (view === 'all' && m.createdBy && m.createdBy !== m.playerId && playerById(m.createdBy)) {
+    if (!who.length) metaEl.append(person(null, '', '❓ Bez hráče'));
+    who.forEach((id, i) => metaEl.append(...(i ? [document.createTextNode(' + ')] : []), person(id, '', '❓')));
+    if (view === 'all' && m.createdBy && !who.includes(m.createdBy) && playerById(m.createdBy)) {
       metaEl.append(sep(), person(m.createdBy, (p) => `${fem(p, 'zadal', 'zadala')} `, ''));
     }
   }
@@ -224,6 +238,7 @@ function missionItem(m) {
   meta.push(t.label);
   const due = formatDue(m.due, todayISO());
   if (due && !m.done) meta.push(`⏱ ${due}`);
+  if (who.length > 1 && !m.done) meta.push(`👥 potvrzeno ${confirmedList(m).length}/${confirmNeed(m)}`);
   if (!hasLocation(m)) meta.push('bez místa');
   const list = missionList(m);
   if (list) {
@@ -246,7 +261,7 @@ function renderTabs() {
 function renderHud() {
   const me = myPlayerId();
   const p = playerById(me);
-  const s2 = stats(allMissions.filter((m) => m.playerId === me));
+  const s2 = stats(allMissions.filter((m) => isParticipant(m, me)));
   $('#hud-name').textContent = playerName(p);
   $('#hud-relation').textContent = p ? RELATIONS[p.relation].label : '';
   setAvatar($('#hud-photo'), $('#hud-initial'), p?.photo, p?.name);
@@ -340,7 +355,7 @@ function render() {
   $('#clear-done').hidden = !done.some((m) => m.createdBy === myPlayerId());
 
   const badge = view !== 'mine'
-    ? (m) => playerName(playerById(m.playerId)).charAt(0).toUpperCase()
+    ? (m) => participants(m).slice(0, 3).map((id) => playerName(playerById(id)).charAt(0).toUpperCase()).join('')
     : () => '';
   map?.setMissions(active, (m) => openCard(m.id), badge);
 
@@ -356,15 +371,17 @@ function render() {
 
 function fillCard(m) {
   const t = typeOf(m.type);
-  const p = playerById(m.playerId);
   $('#card').style.setProperty('--c', t.color);
   $('#card-icon').textContent = t.icon;
   const me = myPlayerId();
   const creator = playerById(m.createdBy);
+  const who = participants(m);
+  const mine = who.includes(me);
   const typeLine = [t.label];
-  if (m.playerId !== me) typeLine.push(`pro ${playerName(p)}`);
+  if (!mine) typeLine.push(`pro ${namesOf(who) || '?'}`);
+  else if (who.length > 1) typeLine.push(`👥 ${namesOf(who.filter((id) => id !== me))}`);
   if (creator && m.createdBy !== me) typeLine.push(`${fem(creator, 'zadal', 'zadala')} ${playerName(creator)}`);
-  if (m.done) typeLine.push(m.playerId === me ? 'splněno' : fem(p, 'splnil', 'splnila'));
+  if (m.done) typeLine.push('splněno');
   $('#card-type').textContent = typeLine.join(' · ');
   $('#card-title').textContent = m.title;
   const list = missionList(m);
@@ -380,10 +397,31 @@ function fillCard(m) {
   const url = navUrl(m);
   $('#card-nav').hidden = !url || m.done;
   if (url) $('#card-nav').href = url;
-  // Splnit může ten, pro koho mise je, a taky ten, kdo ji zadal (uzná ji za něj).
-  const forMe = m.playerId === me;
-  $('#card-complete').hidden = !!m.done || !(forMe || canManage(m));
-  $('#card-complete').textContent = forMe ? '✓ Splnit misi' : '✓ Uznat splnění';
+  // Účastník potvrzuje své splnění; zadavatel může misi uznat za všechny.
+  const confirmed = confirmedList(m);
+  const iConfirmed = confirmed.includes(me);
+  const btn = $('#card-complete');
+  let label = '';
+  if (mine && !iConfirmed) {
+    if (m.done) label = `✓ ${fem(playerById(me), 'Byl', 'Byla')} jsem u toho`;
+    else label = who.length > 1 ? '✓ Potvrdit splnění' : '✓ Splnit misi';
+  } else if (!mine && !m.done && canManage(m)) {
+    label = '✓ Uznat splnění';
+  }
+  btn.hidden = !label;
+  btn.textContent = label;
+  const status = $('#card-confirm');
+  if (who.length > 1) {
+    const waiting = who.filter((id) => !confirmed.includes(id));
+    const parts = [];
+    if (confirmed.length) parts.push(`✓ ${namesOf(confirmed)}`);
+    if (!m.done) parts.push(`potvrzeno ${confirmed.length}/${confirmNeed(m)}`);
+    else if (waiting.length) parts.push(`nepotvrdil${waiting.length > 1 ? 'i' : fem(playerById(waiting[0]), '', 'a')}: ${namesOf(waiting)}`);
+    status.textContent = `👥 ${parts.join(' · ')}`;
+    status.hidden = false;
+  } else {
+    status.hidden = true;
+  }
   $('#card-reopen').hidden = !m.done || !canManage(m);
   $('#card-edit').hidden = !canManage(m);
   $('#card-delete').hidden = !canManage(m);
@@ -411,7 +449,7 @@ function renderChecklist(m, list) {
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = checked.has(key);
-    cb.disabled = !!m.done || (m.playerId !== myPlayerId() && !canManage(m));
+    cb.disabled = !!m.done || (!isParticipant(m, myPlayerId()) && !canManage(m));
     cb.addEventListener('change', () => {
       const current = new Set(allMissions.find((x) => x.id === m.id)?.checked || []);
       if (cb.checked) current.add(key); else current.delete(key);
@@ -452,36 +490,65 @@ $('#card-complete').addEventListener('click', () => {
   const m = allMissions.find((x) => x.id === openId);
   if (!m) return;
   $('#card').close();
-  celebrated.add(m.id);
   const me = myPlayerId();
-  const p = playerById(m.playerId);
-  if (m.playerId === me) showPassed(m); // dřív než uložení, ať sedí „úroveň před“
-  run(store.update(m.id, { done: true, doneAt: Date.now(), doneBy: me || null }));
-  if (m.playerId !== me) {
-    // Zadavatel uznal misi za hráče – hráč dostane upozornění.
-    const meP = playerById(me);
-    toast(`✓ Mise uznána – ${playerName(p)} +${missionXp({ ...m, done: true, doneAt: Date.now() }).total} XP`);
-    if (p) {
-      notify(p.id, p.push, {
-        title: `★ ${playerName(meP)} ti ${fem(meP, 'uznal', 'uznala')} misi`,
-        body: m.reward ? `${m.title} · odměna: ${m.reward}` : m.title,
-      });
-    }
+  const meP = playerById(me);
+  const now = Date.now();
+  const body = m.reward ? `${m.title} · odměna: ${m.reward}` : m.title;
+  const who = participants(m);
+
+  if (!who.includes(me)) {
+    // Zadavatel uznal misi za účastníky – ti dostanou upozornění.
+    const patch = acknowledgePatch(m, me, now);
+    celebrated.add(m.id);
+    run(store.update(m.id, patch));
+    const after = { ...m, ...patch };
+    toast(`✓ Mise uznána – ${who.map((id) => `${playerName(playerById(id))} +${missionXp(after, id).total} XP`).join(', ')}`);
+    who.forEach((id) => {
+      const p = playerById(id);
+      if (p) notify(p.id, p.push, { title: `★ ${playerName(meP)} ti ${fem(meP, 'uznal', 'uznala')} misi`, body });
+    });
     return;
   }
-  const creator = playerById(m.createdBy);
-  if (creator && creator.id !== m.playerId) {
-    notify(creator.id, creator.push, {
-      title: `★ ${playerName(p)} ${fem(p, 'splnil', 'splnila')} misi`,
-      body: m.reward ? `${m.title} · odměna: ${m.reward}` : m.title,
+
+  const patch = confirmPatch(m, me, now);
+  const after = { ...m, ...patch };
+  if (after.done) {
+    celebrated.add(m.id);
+    showPassed(m, after); // dřív než uložení, ať sedí „úroveň před“
+  }
+  run(store.update(m.id, patch));
+  const others = who.filter((id) => id !== me);
+  if (!after.done) {
+    // Společná mise čeká na další potvrzení.
+    toast(`✓ Potvrzeno – čeká se na potvrzení: ${namesOf(others)}`);
+    others.forEach((id) => {
+      const p = playerById(id);
+      if (p) notify(p.id, p.push, { title: `⏳ ${playerName(meP)} ${fem(meP, 'potvrdil', 'potvrdila')} společnou misi`, body: `${m.title} · potvrď taky a získej XP` });
     });
+    return;
+  }
+  if (m.done) return; // pozdní potvrzení po splnění – jen body pro mě
+  const waiting = others.filter((id) => !patch.confirmedBy.includes(id));
+  waiting.forEach((id) => {
+    const p = playerById(id);
+    if (p) notify(p.id, p.push, { title: '★ Společná mise splněna', body: `${m.title} · byl/a jsi u toho? Potvrď a získej XP` });
+  });
+  others.filter((id) => patch.confirmedBy.includes(id)).forEach((id) => {
+    const p = playerById(id);
+    if (p) notify(p.id, p.push, { title: '★ Společná mise splněna', body });
+  });
+  const creator = playerById(m.createdBy);
+  if (creator && !who.includes(creator.id)) {
+    const doers = patch.confirmedBy.map((id) => playerById(id));
+    const verb = doers.length > 1 ? 'splnili' : fem(meP, 'splnil', 'splnila');
+    notify(creator.id, creator.push, { title: `★ ${namesOf(patch.confirmedBy)} ${verb} misi`, body });
   }
 });
 
 $('#card-reopen').addEventListener('click', () => {
   const id = openId;
   $('#card').close();
-  run(store.update(id, { done: false, doneAt: null, doneBy: null }));
+  run(store.update(id, reopenPatch()));
 });
 
 // Mazání je „měkké“: mise zmizí z appky, ale zůstane v historii (admin.html).
@@ -501,10 +568,10 @@ $('#clear-done').addEventListener('click', () => {
 
 // ---------- mise splněna ----------
 
-function showPassed(m) {
+function showPassed(m, doneM = { ...m, done: true, doneAt: Date.now() }) {
   const me = myPlayerId();
   const p = playerById(me);
-  const gain = missionXp({ ...m, done: true, doneAt: Date.now() });
+  const gain = missionXp(doneM, me);
   const before = levelFor(playerXp(allMissions.filter((x) => x.id !== m.id), me));
   const after = levelFor(before.xp + gain.total);
   localStorage.setItem(levelKey(me), String(after.level));
@@ -652,20 +719,37 @@ function openEditor(mission = null) {
   $('#editor-form').reset();
   const options = [...list];
   // Mise smazaného hráče: nabídni i jeho, ať se přiřazení omylem nezmění.
-  if (mission && !options.some((p) => p.id === mission.playerId)) {
-    const gone = playerById(mission.playerId);
-    if (gone) options.push(gone);
+  if (mission) {
+    participants(mission).forEach((id) => {
+      const gone = playerById(id);
+      if (gone && !options.some((p) => p.id === id)) options.push(gone);
+    });
   }
-  const sel = $('#m-player');
   const me = myPlayerId();
   options.sort((a, b) => (a.id === me) - (b.id === me)); // já až na konec
-  sel.replaceChildren(...options.map((p) => new Option(
-    p.id === me ? `${playerName(p)} (já – připomínka)` : `${playerName(p)} (${RELATIONS[p.relation].label.toLowerCase()})`,
-    p.id,
-  )));
+  const chosen = new Set(mission ? participants(mission) : []);
+  if (!chosen.size || ![...chosen].some((id) => options.some((p) => p.id === id))) {
+    chosen.clear();
+    if (options[0]) chosen.add(options[0].id); // první je někdo jiný než já (pokud existuje)
+  }
+  $('#m-players').replaceChildren(...options.map((p) => {
+    const label = document.createElement('label');
+    label.className = 'pick-player';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.value = p.id;
+    cb.checked = chosen.has(p.id);
+    const name = document.createElement('span');
+    name.textContent = playerName(p);
+    label.append(cb, avatarEl(p, 'avatar tiny'), name);
+    if (p.id === me) {
+      const sm = document.createElement('small');
+      sm.textContent = '(já)';
+      label.append(sm);
+    }
+    return label;
+  }));
   if (mission) {
-    sel.value = mission.playerId;
-    if (sel.selectedIndex < 0 && sel.options.length) sel.selectedIndex = 0; // mise bez hráče
     $('#m-title').value = mission.title || '';
     const list = missionList(mission);
     $('#m-desc').value = list ? list.intro : (mission.description || '');
@@ -674,7 +758,6 @@ function openEditor(mission = null) {
     $('#m-reward').value = mission.reward || '';
     $('#m-due').value = mission.due || '';
   } else {
-    sel.selectedIndex = 0; // první je někdo jiný než já (pokud existuje)
     typeSelect.value = 'custom';
     draftItems = [];
   }
@@ -787,11 +870,17 @@ $('#m-search').addEventListener('keydown', (e) => {
 $('#editor-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const title = $('#m-title').value.trim();
-  const playerId = $('#m-player').value;
-  if (!title || !playerId) return;
+  const playerIds = [...$('#m-players').querySelectorAll('input:checked')].map((cb) => cb.value);
+  if (!playerIds.length) {
+    toast('Vyber, pro koho mise je.');
+    return;
+  }
+  if (!title) return;
+  const playerId = playerIds[0];
   const fields = {
     title,
     playerId,
+    playerIds,
     description: $('#m-desc').value.trim(),
     items: (() => {
       // Rozepsaná položka, kterou nikdo nepřidal tlačítkem, se taky počítá.
@@ -808,32 +897,43 @@ $('#editor-form').addEventListener('submit', (e) => {
   const editId = editingMissionId;
   closeEditor();
 
+  const body = fields.reward ? `${fields.title} · odměna: ${fields.reward}` : fields.title;
+  const shared = playerIds.length > 1;
+  const newTitle = shared ? '🎯 Nová společná mise' : '🎯 Nová mise';
+
   if (editId) {
     const before = allMissions.find((x) => x.id === editId);
-    run(store.update(editId, { ...fields, editedAt: Date.now() }));
+    const old = before ? participants(before) : [];
+    const added = playerIds.filter((id) => !old.includes(id));
+    const patch = { ...fields, editedAt: Date.now() };
+    if (before?.done) {
+      // Do splněné mise přidaní hráči se počítají jako účastníci (zadavatel za ně ručí).
+      patch.confirmedBy = [...new Set([...confirmedList(before), ...added])].filter((id) => playerIds.includes(id));
+    } else if (before) {
+      patch.confirmedBy = confirmedList(before).filter((id) => playerIds.includes(id));
+    }
+    run(store.update(editId, patch));
     toast('✏️ Mise upravena');
-    // Přehozená aktivní mise přijde novému hráči jako nová.
-    if (before && before.playerId !== playerId && !before.done && playerId !== myPlayerId()) {
-      const np = playerById(playerId);
-      notify(np?.id, np?.push, {
-        title: '🎯 Nová mise',
-        body: fields.reward ? `${fields.title} · odměna: ${fields.reward}` : fields.title,
+    // Nově přidaní hráči dostanou aktivní misi jako novou.
+    if (before && !before.done) {
+      added.filter((id) => id !== myPlayerId()).forEach((id) => {
+        const np = playerById(id);
+        notify(np?.id, np?.push, { title: newTitle, body });
       });
     }
     return;
   }
 
-  const mission = { ...fields, createdBy: myPlayerId(), done: false, createdAt: Date.now() };
+  const mission = { ...fields, createdBy: myPlayerId(), done: false, confirmedBy: [], createdAt: Date.now() };
   run(store.add(mission));
-  const p = playerById(playerId);
-  if (playerId === myPlayerId()) {
+  if (playerIds.length === 1 && playerId === myPlayerId()) {
     toast('📝 Připomínka uložena do tvých misí');
     return;
   }
-  toast(`🎯 Mise zadána → ${playerName(p)}`);
-  notify(p?.id, p?.push, {
-    title: '🎯 Nová mise',
-    body: mission.reward ? `${mission.title} · odměna: ${mission.reward}` : mission.title,
+  toast(`🎯 Mise zadána → ${namesOf(playerIds)}`);
+  playerIds.filter((id) => id !== myPlayerId()).forEach((id) => {
+    const p = playerById(id);
+    notify(p?.id, p?.push, { title: newTitle, body });
   });
 });
 
@@ -858,7 +958,7 @@ function renderPlayersList() {
     li.append(avatarEl(p));
     const txt = document.createElement('span');
     txt.className = 'player-row-text';
-    const s = stats(allMissions.filter((m) => m.playerId === p.id));
+    const s = stats(allMissions.filter((m) => isParticipant(m, p.id)));
     txt.textContent = p.id === myPlayerId() ? `${playerName(p)} (ty)` : playerName(p);
     const sm = document.createElement('small');
     const lv = levelFor(playerXp(allMissions, p.id));
@@ -946,13 +1046,19 @@ $('#profile-form').addEventListener('submit', (e) => {
 $('#profile-delete').addEventListener('click', () => {
   const p = playerById(editingPlayerId);
   if (!p) return;
-  const open = allMissions.filter((m) => m.playerId === p.id && !m.done && !m.deleted);
+  // Skryjí se jen jeho vlastní aktivní mise; ze společných ho jen vyřadíme.
+  const open = allMissions.filter((m) => !m.done && !m.deleted && participants(m).length === 1 && isParticipant(m, p.id));
+  const sharedOpen = allMissions.filter((m) => !m.done && !m.deleted && participants(m).length > 1 && isParticipant(m, p.id));
   const extra = open.length ? ` Jeho ${open.length} aktivní mise se skryjí.` : '';
   const self = p.id === myPlayerId() ? ' Je to tvůj profil – telefon se pak zeptá, kdo jsi.' : '';
   if (!confirm(`Smazat profil ${playerName(p)}?${extra}${self} Historie zůstane.`)) return;
   const now = Date.now();
   run(store.set(p.id, { kind: 'player', deleted: true, deletedAt: now }));
   open.forEach((m) => run(store.update(m.id, { deleted: true, deletedAt: now })));
+  sharedOpen.forEach((m) => {
+    const ids = participants(m).filter((id) => id !== p.id);
+    run(store.update(m.id, { playerIds: ids, playerId: ids[0], confirmedBy: confirmedList(m).filter((id) => id !== p.id) }));
+  });
   backToPlayers();
 });
 
@@ -1146,14 +1252,17 @@ function onData(items) {
   if (myPlayerId() && loaded) {
     next.forEach((m) => {
       const before = allMissions.find((x) => x.id === m.id);
-      if (before && !before.done && m.done && !celebrated.has(m.id) && m.createdBy === myPlayerId() && m.playerId !== myPlayerId()) {
+      const me = myPlayerId();
+      const nameOf = (id) => playerName(nextPlayers.find((x) => x.id === id));
+      if (before && !before.done && m.done && !celebrated.has(m.id) && m.createdBy === me && !isParticipant(m, me)) {
         celebrated.add(m.id);
-        const p = nextPlayers.find((x) => x.id === m.playerId);
-        toast(`★ ${playerName(p)} ${fem(p, 'splnil', 'splnila')} misi „${m.title}“`);
-      } else if (before && !before.done && m.done && !celebrated.has(m.id) && m.playerId === myPlayerId() && m.doneBy && m.doneBy !== myPlayerId()) {
+        toast(`★ Mise „${m.title}“ splněna (${creditedPlayers(m).map(nameOf).join(', ')})`);
+      } else if (before && !before.done && m.done && !celebrated.has(m.id) && isParticipant(m, me) && m.doneBy !== me) {
         celebrated.add(m.id);
-        const by = nextPlayers.find((x) => x.id === m.doneBy);
-        toast(`★ ${playerName(by)} ti ${fem(by, 'uznal', 'uznala')} misi „${m.title}“ · +${missionXp(m).total} XP`);
+        const xp = missionXp(m, me).total;
+        toast(xp
+          ? `★ Mise „${m.title}“ splněna (${nameOf(m.doneBy)}) · +${xp} XP`
+          : `★ Mise „${m.title}“ splněna – potvrď, že jsi u toho byl/a, a získej XP`);
       }
     });
   }

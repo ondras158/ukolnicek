@@ -109,7 +109,56 @@ export function missionsFrom(items) {
   const legacyCreator = items.find((d) => d.id === CONFIG_ID)?.legacyCreator || null;
   return items
     .filter((d) => !d.kind && !isPlayerDoc(d) && d.id !== LEGACY_PLAYER && d.title)
-    .map((d) => ({ ...d, playerId: d.playerId || LEGACY_PLAYER, createdBy: d.createdBy || legacyCreator }));
+    .map((d) => ({
+      ...d,
+      playerId: (Array.isArray(d.playerIds) && d.playerIds[0]) || d.playerId || LEGACY_PLAYER,
+      createdBy: d.createdBy || legacyCreator,
+    }));
+}
+
+// ---------- společné mise ----------
+// Mise může mít víc účastníků (playerIds; staré mise jen playerId). Splněná je, když ji
+// potvrdí aspoň dva účastníci (u mise pro jednoho stačí on). Body dostane, kdo potvrdil.
+
+export function participants(m) {
+  if (Array.isArray(m?.playerIds) && m.playerIds.length) return m.playerIds;
+  return m?.playerId ? [m.playerId] : [];
+}
+
+export function isParticipant(m, id) {
+  return !!id && participants(m).includes(id);
+}
+
+export function confirmNeed(m) {
+  return Math.max(1, Math.min(2, participants(m).length));
+}
+
+// Kdo už potvrdil (u nesplněné mise ti, kdo čekají na ostatní).
+export function confirmedList(m) {
+  const all = participants(m);
+  if (Array.isArray(m?.confirmedBy)) return m.confirmedBy.filter((id) => all.includes(id));
+  return m?.done ? all : []; // staré mise před potvrzováním
+}
+
+// Komu se splněná mise počítá.
+export function creditedPlayers(m) {
+  return m?.done ? confirmedList(m) : [];
+}
+
+export function confirmPatch(m, id, now = Date.now()) {
+  const confirmedBy = [...new Set([...confirmedList(m), id])];
+  const patch = { confirmedBy };
+  if (!m.done && confirmedBy.length >= confirmNeed(m)) Object.assign(patch, { done: true, doneAt: now, doneBy: id });
+  return patch;
+}
+
+// Zadavatel uzná misi za všechny účastníky.
+export function acknowledgePatch(m, id, now = Date.now()) {
+  return { confirmedBy: [...participants(m)], done: true, doneAt: now, doneBy: id };
+}
+
+export function reopenPatch() {
+  return { done: false, doneAt: null, doneBy: null, confirmedBy: [] };
 }
 
 // Mužský/ženský tvar podle vztahu hráče (bez hráče ženský – původní nastavení).
@@ -142,7 +191,7 @@ export function formatDuration(ms) {
 }
 
 export function playerStats(list, playerId) {
-  const mine = list.filter((m) => m.playerId === playerId);
+  const mine = list.filter((m) => isParticipant(m, playerId));
   const done = mine.filter((m) => missionStatus(m) === 'done');
   const durations = done.map(durationMs).filter((x) => x != null);
   return {
@@ -183,9 +232,11 @@ function localISO(ms) {
 }
 
 // Body za jednu misi s rozpisem, za co jsou.
-export function missionXp(m) {
+export function missionXp(m, playerId = m?.playerId) {
   if (!m?.done) return { total: 0, parts: [] };
-  if (m.createdBy && m.createdBy === m.playerId) return { total: XP_SELF, parts: [{ label: 'Vlastní mise', xp: XP_SELF }] };
+  if (playerId != null && participants(m).length && !creditedPlayers(m).includes(playerId)) return { total: 0, parts: [] };
+  // Mise jen sama sobě = připomínka. Ve společné misi potvrzuje i někdo další, tak platí plné body.
+  if (m.createdBy && m.createdBy === playerId && participants(m).length <= 1) return { total: XP_SELF, parts: [{ label: 'Vlastní mise', xp: XP_SELF }] };
   const parts = [{ label: 'Mise splněna', xp: XP_BASE }];
   if (m.due && typeof m.doneAt === 'number' && localISO(m.doneAt) <= m.due) parts.push({ label: 'V termínu', xp: XP_ON_TIME });
   const ms = durationMs(m);
@@ -195,7 +246,7 @@ export function missionXp(m) {
 
 // Body hráče ze všech jeho splněných misí (i těch, které se pak skryly).
 export function playerXp(list, playerId) {
-  return list.filter((m) => m.playerId === playerId).reduce((a, m) => a + missionXp(m).total, 0);
+  return list.filter((m) => isParticipant(m, playerId)).reduce((a, m) => a + missionXp(m, playerId).total, 0);
 }
 
 export function levelFor(xp) {

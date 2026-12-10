@@ -1,7 +1,7 @@
 // Historie všech misí pro zadavatele: souhrn podle hráčů a tabulka včetně smazaných.
 import { createStore } from './store.js';
 import {
-  RELATIONS, typeOf, playersFrom, missionsFrom, missionStatus, durationMs, formatDuration, playerStats, fem, playerXp, levelFor, rankTitle,
+  RELATIONS, typeOf, playersFrom, missionsFrom, missionStatus, durationMs, formatDuration, playerStats, fem, playerXp, levelFor, rankTitle, participants, isParticipant, confirmedList, confirmNeed,
   CONFIG_ID, GIVER_ID,
 } from './missions.js';
 import { fetchPublicKey } from './push.js';
@@ -35,6 +35,15 @@ function playerLabel(id) {
   const p = players.find((x) => x.id === id);
   if (!p) return 'Neznámý hráč';
   return p.deleted ? `${p.name} (smazán${fem(p, '', 'a')})` : p.name;
+}
+
+function playersCell(ids, missing = '❓ Bez hráče') {
+  if (ids.length <= 1) return playerCell(ids[0], missing);
+  const td = el('td');
+  const box = el('div', 'multi');
+  ids.forEach((id) => box.append(playerCell(id).firstChild));
+  td.append(box);
+  return td;
 }
 
 function playerCell(id, missing = '❓ Bez hráče') {
@@ -109,7 +118,7 @@ function renderRows() {
   const fp = $('#f-player').value;
   const fs = $('#f-status').value;
   const list = missions
-    .filter((m) => fp === 'all' || m.playerId === fp)
+    .filter((m) => fp === 'all' || isParticipant(m, fp))
     .filter((m) => fs === 'all' || missionStatus(m) === fs)
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
@@ -125,7 +134,7 @@ function renderRows() {
     title.append(tt);
     const cells = [
       title,
-      playerCell(m.playerId),
+      playersCell(participants(m)),
       playerCell(m.createdBy, '—'),
       el('td', null, formatTime(m.createdAt)),
       el('td', null, m.doneAt ? formatTime(m.doneAt) : '—'),
@@ -135,9 +144,14 @@ function renderRows() {
     const status = el('td');
     status.append(el('span', `status ${st}`, STATUS_LABEL[st]));
     if (st === 'deleted' && m.deletedAt) status.append(el('small', null, formatTime(m.deletedAt)));
-    if (st === 'done' && m.doneBy && m.doneBy !== m.playerId) {
+    const who = participants(m);
+    if (st === 'done' && m.doneBy && !who.includes(m.doneBy)) {
       const by = players.find((x) => x.id === m.doneBy);
       if (by) status.append(el('small', null, `${fem(by, 'uznal', 'uznala')} ${by.name}`));
+    }
+    if (who.length > 1 && st !== 'deleted') {
+      const ok = confirmedList(m).map((id) => players.find((x) => x.id === id)?.name || '?');
+      status.append(el('small', null, st === 'done' ? `potvrdili: ${ok.join(', ')}` : `potvrzeno ${ok.length}/${confirmNeed(m)}`));
     }
     cells.push(status);
     const labels = ['', 'Pro koho', 'Zadal', 'Zadáno', 'Splněno', 'Doba', 'Odměna', 'Stav'];

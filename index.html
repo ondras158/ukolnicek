@@ -104,6 +104,7 @@
       <p class="card-list-head"><span>📝 Seznam</span><span id="card-list-count"></span></p>
       <ul id="card-list-items"></ul>
     </div>
+    <p class="card-confirm" id="card-confirm" hidden></p>
     <dl class="card-facts">
       <div id="card-due-row"><dt>Termín</dt><dd id="card-due"></dd></div>
       <div id="card-place-row"><dt>Místo</dt><dd id="card-place"></dd></div>
@@ -123,9 +124,8 @@
   <dialog id="editor" class="sheet">
     <form id="editor-form" method="dialog" autocomplete="off">
       <h2 class="sheet-title" id="editor-title">Nová mise</h2>
-      <label class="field">Pro koho
-        <select id="m-player" required></select>
-      </label>
+      <p class="label">Pro koho <small class="muted">(můžeš vybrat víc – společná mise)</small></p>
+      <div id="m-players" class="pick-players"></div>
       <p class="label">Šablona</p>
       <div id="preset-grid" class="preset-grid"></div>
 
