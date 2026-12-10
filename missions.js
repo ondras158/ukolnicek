@@ -161,7 +161,7 @@ export const LEVELS = [
   { xp: 30,   m: 'Pochůzkář',    f: 'Pochůzkářka' },
   { xp: 80,   m: 'Kurýr',        f: 'Kurýrka' },
   { xp: 150,  m: 'Parťák',       f: 'Parťačka' },
-  { xp: 250,  m: 'Profík',       f: 'Profička' },
+  { xp: 250,  m: 'Profesionál',  f: 'Profesionálka' },
   { xp: 380,  m: 'Specialista',  f: 'Specialistka' },
   { xp: 550,  m: 'Veterán',      f: 'Veteránka' },
   { xp: 760,  m: 'Eso',          f: 'Eso' },
