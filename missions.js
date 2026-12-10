@@ -153,6 +153,70 @@ export function playerStats(list, playerId) {
   };
 }
 
+// ---------- úrovně ----------
+
+// Hodnosti po úrovních: xp = kolik bodů celkem je potřeba, m/f = mužský/ženský tvar.
+export const LEVELS = [
+  { xp: 0,    m: 'Nováček',      f: 'Nováček' },
+  { xp: 30,   m: 'Pochůzkář',    f: 'Pochůzkářka' },
+  { xp: 80,   m: 'Kurýr',        f: 'Kurýrka' },
+  { xp: 150,  m: 'Parťák',       f: 'Parťačka' },
+  { xp: 250,  m: 'Profík',       f: 'Profička' },
+  { xp: 380,  m: 'Specialista',  f: 'Specialistka' },
+  { xp: 550,  m: 'Veterán',      f: 'Veteránka' },
+  { xp: 760,  m: 'Eso',          f: 'Eso' },
+  { xp: 1000, m: 'Legenda',      f: 'Legenda' },
+  { xp: 1300, m: 'Mistr misí',   f: 'Mistryně misí' },
+];
+const LEVEL_STEP = 350; // za každou další úroveň nad poslední hodností
+
+export const XP_BASE = 10;
+export const XP_ON_TIME = 5;
+export const XP_FAST = 5;
+const FAST_MS = 2 * 3600000;
+
+function localISO(ms) {
+  const d = new Date(ms);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+}
+
+// Body za jednu misi s rozpisem, za co jsou.
+export function missionXp(m) {
+  if (!m?.done) return { total: 0, parts: [] };
+  const parts = [{ label: 'Mise splněna', xp: XP_BASE }];
+  if (m.due && typeof m.doneAt === 'number' && localISO(m.doneAt) <= m.due) parts.push({ label: 'V termínu', xp: XP_ON_TIME });
+  const ms = durationMs(m);
+  if (ms != null && ms <= FAST_MS) parts.push({ label: 'Bleskovka (do 2 h)', xp: XP_FAST });
+  return { total: parts.reduce((a, p) => a + p.xp, 0), parts };
+}
+
+// Body hráče ze všech jeho splněných misí (i těch, které se pak skryly).
+export function playerXp(list, playerId) {
+  return list.filter((m) => m.playerId === playerId).reduce((a, m) => a + missionXp(m).total, 0);
+}
+
+export function levelFor(xp) {
+  let i = 0;
+  while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1].xp) i++;
+  let level = i + 1;
+  let start = LEVELS[i].xp;
+  let next = LEVELS[i + 1]?.xp;
+  if (next == null) {
+    const extra = Math.floor((xp - start) / LEVEL_STEP);
+    level += extra;
+    start += extra * LEVEL_STEP;
+    next = start + LEVEL_STEP;
+  }
+  const need = next - start;
+  const into = xp - start;
+  return { level, xp, into, need, progress: into / need, rank: LEVELS[i] };
+}
+
+export function rankTitle(lv, player) {
+  return fem(player, lv.rank.m, lv.rank.f);
+}
+
 // ---------- upozornění ----------
 
 export const CONFIG_ID = '_config'; // { kind: 'config', pushWorker: 'https://…workers.dev' }

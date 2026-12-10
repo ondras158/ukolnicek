@@ -21,6 +21,15 @@ a odměnu; splněná skončí velkou obrazovkou „MISE SPLNĚNA“.
   Starší mise se seznamem v popisu fungují dál.
 - **Mazání** mise ji jen skryje – v historii zůstane.
 
+## Úrovně a body (XP)
+
+Za splněné mise se sbírají body: **+10 XP** za misi, **+5 XP** když je splněná v termínu
+a **+5 XP** za bleskovku (do 2 hodin od zadání). Body dávají úroveň s hodností
+(Nováček → Pochůzkář/ka → … → Mistr/Mistryně misí, nad 10. úrovní každých 350 XP další).
+Úroveň a postup jsou vidět v horní liště (klepnutím přehled), u profilů i v historii.
+Počítají se i starší a skryté splněné mise; uznání splnění zadavatelem se počítá stejně.
+Postup na vyšší úroveň se na telefonu jednou oslaví.
+
 ## Hledání míst přes Google (volitelné)
 
 Bez nastavení hledá pole „Hledat adresu…“ přes OpenStreetMap. S klíčem od Googlu (Places API)

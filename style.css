@@ -539,3 +539,46 @@ input, select, textarea { min-width: 0; max-width: 100%; }
 input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 2.75rem; display: block; }
 .results li b { display: block; font-weight: 700; color: var(--text); }
 .results li small { display: block; color: var(--muted); font-size: 0.8rem; }
+
+/* ---------- úrovně ---------- */
+.hud-level {
+  display: flex; align-items: center; gap: 0.5rem; width: 100%; margin-top: 0.35rem;
+  padding: 0; background: none; border: 0; color: inherit; text-align: left; cursor: pointer;
+  font: inherit; box-shadow: none; text-transform: none; letter-spacing: 0;
+}
+.lv-badge {
+  flex: none; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  background: var(--yellow); color: #111; font-family: var(--display); font-weight: 800; font-size: 0.95rem;
+  box-shadow: 0 0 10px rgba(255, 225, 77, 0.5);
+}
+.lv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+.lv-rank { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--yellow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xp-bar { display: block; flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.xp-bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--yellow), var(--green)); transition: width 0.6s ease; }
+.lv-top { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+.lv-xp { flex: none; font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.passed-xp { margin: -0.8rem 0 1rem; font-weight: 800; color: var(--yellow); }
+.passed-xp small { display: block; font-weight: 400; color: var(--muted); font-size: 0.8rem; }
+.passed-level {
+  margin: 0 0 1.4rem; padding: 0.5rem 1rem; border: 2px solid var(--yellow); border-radius: 10px;
+  font-family: var(--display); font-size: 1.2rem; text-transform: uppercase; color: var(--yellow);
+  box-shadow: 0 0 18px rgba(255, 225, 77, 0.35);
+}
+.passed.show .passed-xp { animation: fade 0.4s ease-out 0.75s both; }
+.passed.show .passed-level { animation: slam 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) 0.9s both; }
+
+.lv-now { margin: 0 0 0.8rem; color: var(--muted); }
+.lv-now b { color: var(--yellow); }
+.lv-h { margin: 0.8rem 0 0.4rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+.lv-rules { margin: 0; padding-left: 1.2rem; }
+.lv-rules li { margin: 0.2rem 0; }
+.lv-rules b { color: var(--yellow); }
+.lv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.lv-list li { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.6rem; border-radius: 8px; background: rgba(255, 255, 255, 0.04); color: var(--muted); }
+.lv-list li .lv-badge { width: 1.5rem; height: 1.5rem; font-size: 0.8rem; background: rgba(255, 255, 255, 0.15); color: var(--text, #fff); box-shadow: none; }
+.lv-list li span.t { flex: 1; }
+.lv-list li small { font-variant-numeric: tabular-nums; }
+.lv-list li.got { color: inherit; }
+.lv-list li.got .lv-badge { background: var(--yellow); color: #111; }
+.lv-list li.now { outline: 2px solid var(--yellow); }

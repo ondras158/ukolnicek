@@ -7,7 +7,7 @@ import {
   subscribe, unsubscribe, sendNotification,
 } from './push.js';
 import {
-  MISSION_TYPES, PRESETS, RELATIONS, typeOf, sortMissions, stats, navUrl, formatDue, todayISO,
+  MISSION_TYPES, PRESETS, RELATIONS, LEVELS, XP_BASE, XP_ON_TIME, XP_FAST, missionXp, playerXp, levelFor, rankTitle, typeOf, sortMissions, stats, navUrl, formatDue, todayISO,
   hasLocation, playersFrom, missionsFrom, fem, parseList, listKey, splitItems, missionList, CONFIG_ID, GIVER_ID, mergeSubscription, removeEndpoints,
 } from './missions.js';
 
@@ -253,7 +253,67 @@ function renderHud() {
   $('#hud-done').textContent = s2.done;
   $('#hud-active').textContent = s2.active;
   $('#role-label').textContent = `🎮 ${playerName(p)}`;
+  const lv = levelFor(playerXp(allMissions, me));
+  $('#hud-lv').textContent = lv.level;
+  $('#hud-rank').textContent = rankTitle(lv, p);
+  $('#hud-xp').textContent = `${lv.into}/${lv.need} XP`;
+  $('#hud-level').title = `${lv.xp} XP celkem – klepni pro přehled úrovní`;
+  $('#hud-xp-fill').style.width = `${Math.round(lv.progress * 100)}%`;
+  checkLevelUp(lv, p);
 }
+
+// ---------- úrovně ----------
+
+const levelKey = (id) => `ukolnicek.level.${id}`;
+
+// Postup na vyšší úroveň oslavíme jednou na každém telefonu (i když misi uznal někdo jiný).
+function checkLevelUp(lv, p) {
+  const key = levelKey(myPlayerId());
+  const seen = Number(localStorage.getItem(key));
+  localStorage.setItem(key, String(lv.level));
+  if (!seen || lv.level <= seen || !$('#passed').hidden) return;
+  showOverlay({
+    small: 'nová úroveň',
+    big: `ÚROVEŇ ${lv.level}`,
+    title: '',
+    rewardLabel: 'Hodnost',
+    reward: rankTitle(lv, p),
+  });
+}
+
+function renderLevels() {
+  const me = myPlayerId();
+  const p = playerById(me);
+  const lv = levelFor(playerXp(allMissions, me));
+  const left = lv.need - lv.into;
+  $('#lv-now').innerHTML = '';
+  $('#lv-now').append(
+    'Máš ', Object.assign(document.createElement('b'), { textContent: `${lv.xp} XP` }),
+    ` · úroveň ${lv.level} (${rankTitle(lv, p)}). Do další úrovně chybí ${left} XP.`,
+  );
+  $('#lv-rules').innerHTML = `
+    <li><b>+${XP_BASE} XP</b> za každou splněnou misi</li>
+    <li><b>+${XP_ON_TIME} XP</b> když ji splníš v termínu</li>
+    <li><b>+${XP_FAST} XP</b> bleskovka – splněno do 2 hodin od zadání</li>`;
+  $('#lv-list').replaceChildren(...LEVELS.map((L, i) => {
+    const li = document.createElement('li');
+    const n = i + 1;
+    li.className = (lv.level >= n ? 'got' : '') + (Math.min(lv.level, LEVELS.length) === n ? ' now' : '');
+    const b = document.createElement('span');
+    b.className = 'lv-badge';
+    b.textContent = n;
+    const t = document.createElement('span');
+    t.className = 't';
+    t.textContent = fem(p, L.m, L.f);
+    const x = document.createElement('small');
+    x.textContent = `${L.xp} XP`;
+    li.append(b, t, x);
+    return li;
+  }));
+}
+
+$('#hud-level').addEventListener('click', () => { renderLevels(); openDialog($('#levels')); });
+$('#levels-close').addEventListener('click', () => $('#levels').close());
 
 function render() {
   if (!myPlayerId()) return;
@@ -394,11 +454,12 @@ $('#card-complete').addEventListener('click', () => {
   celebrated.add(m.id);
   const me = myPlayerId();
   const p = playerById(m.playerId);
+  if (m.playerId === me) showPassed(m); // dřív než uložení, ať sedí „úroveň před“
   run(store.update(m.id, { done: true, doneAt: Date.now(), doneBy: me || null }));
   if (m.playerId !== me) {
     // Zadavatel uznal misi za hráče – hráč dostane upozornění.
     const meP = playerById(me);
-    toast(`✓ Mise uznána – připsáno ${playerName(p)}`);
+    toast(`✓ Mise uznána – ${playerName(p)} +${missionXp({ ...m, done: true, doneAt: Date.now() }).total} XP`);
     if (p) {
       notify(p.id, p.push, {
         title: `★ ${playerName(meP)} ti ${fem(meP, 'uznal', 'uznala')} misi`,
@@ -407,7 +468,6 @@ $('#card-complete').addEventListener('click', () => {
     }
     return;
   }
-  showPassed(m);
   const creator = playerById(m.createdBy);
   if (creator && creator.id !== m.playerId) {
     notify(creator.id, creator.push, {
@@ -441,8 +501,40 @@ $('#clear-done').addEventListener('click', () => {
 // ---------- mise splněna ----------
 
 function showPassed(m) {
-  $('#passed-title').textContent = m.title;
-  $('#passed-reward').textContent = m.reward || 'Věčná sláva';
+  const me = myPlayerId();
+  const p = playerById(me);
+  const gain = missionXp({ ...m, done: true, doneAt: Date.now() });
+  const before = levelFor(playerXp(allMissions.filter((x) => x.id !== m.id), me));
+  const after = levelFor(before.xp + gain.total);
+  localStorage.setItem(levelKey(me), String(after.level));
+  showOverlay({
+    small: 'mise',
+    big: 'SPLNĚNA',
+    title: m.title,
+    rewardLabel: 'Odměna',
+    reward: m.reward || 'Věčná sláva',
+    xp: gain,
+    levelUp: after.level > before.level ? `⬆ Úroveň ${after.level} · ${rankTitle(after, p)}` : '',
+  });
+}
+
+function showOverlay({ small, big, title, rewardLabel, reward, xp, levelUp }) {
+  $('#passed .passed-small').textContent = small;
+  $('#passed .passed-big').textContent = big;
+  $('#passed-title').textContent = title;
+  $('#passed-title').hidden = !title;
+  $('#passed .passed-reward-label').textContent = rewardLabel;
+  $('#passed-reward').textContent = reward;
+  const xpEl = $('#passed-xp');
+  xpEl.hidden = !xp;
+  if (xp) {
+    xpEl.textContent = `⚡ +${xp.total} XP`;
+    const sm = document.createElement('small');
+    sm.textContent = xp.parts.map((x) => `${x.label} +${x.xp}`).join(' · ');
+    xpEl.append(sm);
+  }
+  $('#passed-level').textContent = levelUp || '';
+  $('#passed-level').hidden = !levelUp;
   const el = $('#passed');
   el.hidden = false;
   el.classList.remove('show');
@@ -768,7 +860,8 @@ function renderPlayersList() {
     const s = stats(allMissions.filter((m) => m.playerId === p.id));
     txt.textContent = p.id === myPlayerId() ? `${playerName(p)} (ty)` : playerName(p);
     const sm = document.createElement('small');
-    sm.textContent = `${RELATIONS[p.relation].label} · ★ ${s.done} · ${s.active} aktivní`;
+    const lv = levelFor(playerXp(allMissions, p.id));
+    sm.textContent = `${RELATIONS[p.relation].label} · ⚡ úr. ${lv.level} ${rankTitle(lv, p)} · ★ ${s.done} · ${s.active} aktivní`;
     txt.append(sm);
     const edit = document.createElement('button');
     edit.type = 'button';
@@ -1059,7 +1152,7 @@ function onData(items) {
       } else if (before && !before.done && m.done && !celebrated.has(m.id) && m.playerId === myPlayerId() && m.doneBy && m.doneBy !== myPlayerId()) {
         celebrated.add(m.id);
         const by = nextPlayers.find((x) => x.id === m.doneBy);
-        toast(`★ ${playerName(by)} ti ${fem(by, 'uznal', 'uznala')} misi „${m.title}“`);
+        toast(`★ ${playerName(by)} ti ${fem(by, 'uznal', 'uznala')} misi „${m.title}“ · +${missionXp(m).total} XP`);
       }
     });
   }

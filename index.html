@@ -33,6 +33,13 @@
         <p class="hud-name" id="hud-name">Hráčka</p>
         <p class="hud-relation" id="hud-relation"></p>
         <p class="hud-stats"><span class="star">★</span> <span id="hud-done">0</span> splněno · <span id="hud-active">0</span> aktivní</p>
+        <button type="button" id="hud-level" class="hud-level" title="Úrovně a body">
+          <span class="lv-badge" id="hud-lv">1</span>
+          <span class="lv-main">
+            <span class="lv-rank" id="hud-rank">Nováček</span>
+            <span class="lv-top"><span class="xp-bar"><i id="hud-xp-fill"></i></span><span class="lv-xp" id="hud-xp">0/30</span></span>
+          </span>
+        </button>
       </div>
       <div class="hud-actions">
         <button id="open-phone" class="icon-btn" title="Upozornění a aplikace na ploše">🔔</button>
@@ -168,6 +175,19 @@
     </form>
   </dialog>
 
+  <!-- Úrovně -->
+  <dialog id="levels" class="sheet">
+    <h2 class="sheet-title">⚡ Úrovně</h2>
+    <p class="lv-now" id="lv-now"></p>
+    <h3 class="lv-h">Jak získat body</h3>
+    <ul class="lv-rules" id="lv-rules"></ul>
+    <h3 class="lv-h">Hodnosti</h3>
+    <ol class="lv-list" id="lv-list"></ol>
+    <div class="sheet-actions">
+      <button type="button" id="levels-close" class="link">Zavřít</button>
+    </div>
+  </dialog>
+
   <!-- Seznam hráčů -->
   <dialog id="players" class="sheet">
     <h2 class="sheet-title">Profily</h2>
@@ -250,6 +270,8 @@
       <p class="passed-title" id="passed-title"></p>
       <p class="passed-reward-label">Odměna</p>
       <p class="passed-reward" id="passed-reward"></p>
+      <p class="passed-xp" id="passed-xp" hidden></p>
+      <p class="passed-level" id="passed-level" hidden></p>
       <button id="passed-close" class="primary">Pokračovat</button>
     </div>
   </div>

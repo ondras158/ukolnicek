@@ -1,7 +1,7 @@
 // Historie všech misí pro zadavatele: souhrn podle hráčů a tabulka včetně smazaných.
 import { createStore } from './store.js';
 import {
-  RELATIONS, typeOf, playersFrom, missionsFrom, missionStatus, durationMs, formatDuration, playerStats, fem,
+  RELATIONS, typeOf, playersFrom, missionsFrom, missionStatus, durationMs, formatDuration, playerStats, fem, playerXp, levelFor, rankTitle,
   CONFIG_ID, GIVER_ID,
 } from './missions.js';
 import { fetchPublicKey } from './push.js';
@@ -83,7 +83,9 @@ function renderSummary() {
       d.append(el('b', null, n), el('span', null, label));
       return d;
     };
+    const lv = levelFor(playerXp(missions, p.id));
     nums.append(
+      num(`⚡ ${lv.level}`, `${rankTitle(lv, p)} · ${lv.xp} XP`),
       num(s.done, 'splněno'),
       num(s.active, 'aktivní'),
       num(s.deleted, 'smazáno'),
