@@ -21,6 +21,12 @@ test('bonus za termín a za rychlost', () => {
   assert.deepEqual(r.parts.map((p) => p.xp), [10, 5, 5]);
 });
 
+test('vlastní mise jen 2 XP bez bonusů', () => {
+  const m = { done: true, playerId: 'a', createdBy: 'a', due: '2026-12-05', createdAt: at('2026-12-05T08:00'), doneAt: at('2026-12-05T09:00') };
+  assert.equal(missionXp(m).total, 2);
+  assert.equal(missionXp({ ...m, createdBy: 'b' }).total, 20);
+});
+
 test('po termínu bez bonusu', () => {
   const m = { done: true, due: '2026-12-04', createdAt: at('2026-12-01T08:00'), doneAt: at('2026-12-05T09:00') };
   assert.equal(missionXp(m).total, 10);

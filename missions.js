@@ -173,6 +173,7 @@ const LEVEL_STEP = 350; // za každou další úroveň nad poslední hodností
 export const XP_BASE = 10;
 export const XP_ON_TIME = 5;
 export const XP_FAST = 5;
+export const XP_SELF = 2; // mise zadaná sama sobě (připomínka) – bez bonusů
 const FAST_MS = 2 * 3600000;
 
 function localISO(ms) {
@@ -184,6 +185,7 @@ function localISO(ms) {
 // Body za jednu misi s rozpisem, za co jsou.
 export function missionXp(m) {
   if (!m?.done) return { total: 0, parts: [] };
+  if (m.createdBy && m.createdBy === m.playerId) return { total: XP_SELF, parts: [{ label: 'Vlastní mise', xp: XP_SELF }] };
   const parts = [{ label: 'Mise splněna', xp: XP_BASE }];
   if (m.due && typeof m.doneAt === 'number' && localISO(m.doneAt) <= m.due) parts.push({ label: 'V termínu', xp: XP_ON_TIME });
   const ms = durationMs(m);

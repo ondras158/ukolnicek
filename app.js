@@ -7,7 +7,7 @@ import {
   subscribe, unsubscribe, sendNotification,
 } from './push.js';
 import {
-  MISSION_TYPES, PRESETS, RELATIONS, LEVELS, XP_BASE, XP_ON_TIME, XP_FAST, missionXp, playerXp, levelFor, rankTitle, typeOf, sortMissions, stats, navUrl, formatDue, todayISO,
+  MISSION_TYPES, PRESETS, RELATIONS, LEVELS, XP_BASE, XP_ON_TIME, XP_FAST, XP_SELF, missionXp, playerXp, levelFor, rankTitle, typeOf, sortMissions, stats, navUrl, formatDue, todayISO,
   hasLocation, playersFrom, missionsFrom, fem, parseList, listKey, splitItems, missionList, CONFIG_ID, GIVER_ID, mergeSubscription, removeEndpoints,
 } from './missions.js';
 
@@ -294,7 +294,8 @@ function renderLevels() {
   $('#lv-rules').innerHTML = `
     <li><b>+${XP_BASE} XP</b> za každou splněnou misi</li>
     <li><b>+${XP_ON_TIME} XP</b> když ji splníš v termínu</li>
-    <li><b>+${XP_FAST} XP</b> bleskovka – splněno do 2 hodin od zadání</li>`;
+    <li><b>+${XP_FAST} XP</b> bleskovka – splněno do 2 hodin od zadání</li>
+    <li><b>jen +${XP_SELF} XP</b> za misi, kterou si zadáš ${fem(p, 'sám', 'sama')} sobě</li>`;
   $('#lv-list').replaceChildren(...LEVELS.map((L, i) => {
     const li = document.createElement('li');
     const n = i + 1;
