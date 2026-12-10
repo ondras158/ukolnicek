@@ -27,6 +27,12 @@ test('vlastní mise jen 2 XP bez bonusů', () => {
   assert.equal(missionXp({ ...m, createdBy: 'b' }).total, 20);
 });
 
+test('ruční bonus má pevné body', () => {
+  const m = { done: true, playerId: 'a', createdBy: 'a', bonusXp: 20, createdAt: 0, doneAt: 1 };
+  assert.equal(missionXp(m).total, 20);
+  assert.equal(playerXp([m], 'a'), 20);
+});
+
 test('po termínu bez bonusu', () => {
   const m = { done: true, due: '2026-12-04', createdAt: at('2026-12-01T08:00'), doneAt: at('2026-12-05T09:00') };
   assert.equal(missionXp(m).total, 10);

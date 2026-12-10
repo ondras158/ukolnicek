@@ -235,6 +235,8 @@ function localISO(ms) {
 export function missionXp(m, playerId = m?.playerId) {
   if (!m?.done) return { total: 0, parts: [] };
   if (playerId != null && participants(m).length && !creditedPlayers(m).includes(playerId)) return { total: 0, parts: [] };
+  // Ruční bonus (dodatečné body) – pevný počet bez dalších pravidel.
+  if (typeof m.bonusXp === 'number') return { total: m.bonusXp, parts: [{ label: 'Bonus', xp: m.bonusXp }] };
   // Mise jen sama sobě = připomínka. Ve společné misi potvrzuje i někdo další, tak platí plné body.
   if (m.createdBy && m.createdBy === playerId && participants(m).length <= 1) return { total: XP_SELF, parts: [{ label: 'Vlastní mise', xp: XP_SELF }] };
   const parts = [{ label: 'Mise splněna', xp: XP_BASE }];
