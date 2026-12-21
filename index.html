@@ -56,6 +56,7 @@
       <button class="chip" data-view="mine">🎯 Moje mise</button>
       <button class="chip" data-view="given">📋 Zadané mnou</button>
       <button class="chip" data-view="all">👀 Všechny</button>
+      <button class="chip" data-view="rewards">🎁 Odměny<span class="tab-badge" id="rewards-badge" hidden></span></button>
     </nav>
 
     <p class="error" id="error" role="alert" hidden></p>
@@ -84,6 +85,19 @@
       <button id="clear-done" class="link">Skrýt splněné, které jsem zadal</button>
     </details>
 
+    <section id="rewards-view" class="rewards-view">
+      <h2 class="section-title">🎁 Mám dát</h2>
+      <ul id="rw-give" class="reward-list"></ul>
+      <p id="rw-give-empty" class="empty">Nikomu nic nedlužíš. 👍</p>
+      <h2 class="section-title">⏳ Čeká na mě</h2>
+      <ul id="rw-get" class="reward-list"></ul>
+      <p id="rw-get-empty" class="empty">Žádná odměna pro tebe teď nečeká.</p>
+      <details class="list-section" id="rw-given-section">
+        <summary class="section-title">✅ Předané <span id="rw-given-count"></span></summary>
+        <ul id="rw-given" class="reward-list"></ul>
+      </details>
+    </section>
+
     <footer class="footer">
       <span id="role-label"></span> · <button id="switch-role" class="link">Přepnout profil</button>
       · <a href="admin.html" class="link">📜 Historie</a>
@@ -110,6 +124,11 @@
       <div id="card-place-row"><dt>Místo</dt><dd id="card-place"></dd></div>
       <div class="reward-row"><dt>Odměna</dt><dd id="card-reward"></dd></div>
     </dl>
+    <p class="card-reward-state" id="card-reward-state" hidden>
+      <span id="card-reward-text"></span>
+      <button type="button" id="card-reward-give" class="small primary">🎁 Předáno</button>
+      <button type="button" id="card-reward-undo" class="link">Zrušit</button>
+    </p>
     <div class="card-actions">
       <a id="card-nav" class="btn" target="_blank" rel="noopener">🧭 Navigovat</a>
       <button id="card-complete" class="primary">✓ Splnit misi</button>

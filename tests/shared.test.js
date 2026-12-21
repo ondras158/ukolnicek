@@ -94,5 +94,5 @@ test('body a statistiky hráče počítají společné mise', () => {
 });
 
 test('vrácení mise smaže potvrzení', () => {
-  assert.deepEqual(reopenPatch(), { done: false, doneAt: null, doneBy: null, confirmedBy: [] });
+  assert.deepEqual(reopenPatch(), { done: false, doneAt: null, doneBy: null, confirmedBy: [], rewardGivenAt: null, rewardGivenBy: null });
 });

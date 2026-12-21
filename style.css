@@ -591,3 +591,24 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 2.7
 .pick-player:has(input:checked) { border-color: var(--cyan); background: rgba(46, 230, 255, 0.15); box-shadow: 0 0 10px rgba(46, 230, 255, 0.25); }
 .pick-player:has(input:focus-visible) { outline: 2px solid var(--cyan); }
 .pick-player small { color: var(--muted); }
+
+/* ---------- odměny ---------- */
+.rewards-view { display: none; }
+.rewards-mode .rewards-view { display: block; }
+.rewards-mode .map-wrap,
+.rewards-mode #new-mission,
+.rewards-mode .list-section:not(#rw-given-section) { display: none; }
+.rewards-view .section-title { margin-top: 1.2rem; }
+.tab-badge { display: inline-grid; place-items: center; min-width: 1.2rem; height: 1.2rem; margin-left: 0.35rem; padding: 0 0.3rem; border-radius: 999px; background: var(--yellow); color: #111; font-size: 0.75rem; font-weight: 800; }
+.reward-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.reward-item { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.8rem; border-radius: var(--radius); background: var(--panel); border: 1px solid rgba(255, 255, 255, 0.06); border-left: 4px solid var(--c, var(--yellow)); cursor: pointer; }
+.reward-item.gone { cursor: default; }
+.reward-item .ri-icon { font-size: 1.4rem; flex: none; }
+.reward-item .ri-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.reward-item .ri-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reward-item .ri-text small { color: var(--muted); }
+.reward-item .ri-reward { color: var(--yellow); font-weight: 700; }
+.reward-item button { flex: none; }
+.reward-item.given { opacity: 0.75; }
+.card-reward-state { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin: -0.3rem 0 0.9rem; padding: 0.5rem 0.7rem; border-radius: 10px; background: rgba(255, 225, 77, 0.08); border: 1px solid rgba(255, 225, 77, 0.3); font-size: 0.9rem; }
+.card-reward-state span { flex: 1; min-width: 8rem; }

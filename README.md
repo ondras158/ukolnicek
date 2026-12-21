@@ -21,6 +21,14 @@ a odměnu; splněná skončí velkou obrazovkou „MISE SPLNĚNA“.
   Starší mise se seznamem v popisu fungují dál.
 - **Mazání** mise ji jen skryje – v historii zůstane.
 
+## Odměny
+
+Záložka **🎁 Odměny** ukazuje splněné mise s odměnou: co mám dát (mise, které jsem
+zadal), co čeká na mě a historii předaných. Zadavatel odklikne **🎁 Předáno** v seznamu
+nebo na kartě mise (jde i zrušit) a příjemci přijde upozornění. Ukládá se `rewardGivenAt`
+a `rewardGivenBy`; připomínka sama sobě odměnu nedluží. Vrácení mise mezi aktivní
+předání odměny smaže.
+
 ## Společné mise
 
 Při zadávání jde u „Pro koho“ vybrat víc profilů. Společná mise je splněná, když ji

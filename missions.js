@@ -158,7 +158,34 @@ export function acknowledgePatch(m, id, now = Date.now()) {
 }
 
 export function reopenPatch() {
-  return { done: false, doneAt: null, doneBy: null, confirmedBy: [] };
+  return { done: false, doneAt: null, doneBy: null, confirmedBy: [], rewardGivenAt: null, rewardGivenBy: null };
+}
+
+// ---------- odměny ----------
+// Splněná mise s odměnou čeká, dokud zadavatel neodklikne předání (rewardGivenAt).
+// Připomínka sám sobě odměnu nedluží.
+
+export function rewardStatus(m) {
+  if (!m?.done || !(m.reward || '').trim()) return null;
+  const who = participants(m);
+  if (m.createdBy && who.length === 1 && who[0] === m.createdBy) return null;
+  return m.rewardGivenAt ? 'given' : 'pending';
+}
+
+export function rewardsFor(list, me) {
+  const byDone = (a, b) => (b.doneAt || 0) - (a.doneAt || 0);
+  const pending = list.filter((m) => rewardStatus(m) === 'pending');
+  return {
+    toGive: pending.filter((m) => m.createdBy === me).sort(byDone),
+    toGet: pending.filter((m) => m.createdBy !== me && isParticipant(m, me)).sort(byDone),
+    given: list
+      .filter((m) => rewardStatus(m) === 'given' && (m.createdBy === me || isParticipant(m, me)))
+      .sort((a, b) => (b.rewardGivenAt || 0) - (a.rewardGivenAt || 0)),
+  };
+}
+
+export function rewardGivenPatch(id, now = Date.now()) {
+  return { rewardGivenAt: now, rewardGivenBy: id };
 }
 
 // Mužský/ženský tvar podle vztahu hráče (bez hráče ženský – původní nastavení).

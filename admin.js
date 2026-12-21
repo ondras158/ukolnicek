@@ -1,7 +1,7 @@
 // Historie všech misí pro zadavatele: souhrn podle hráčů a tabulka včetně smazaných.
 import { createStore } from './store.js';
 import {
-  RELATIONS, typeOf, playersFrom, missionsFrom, missionStatus, durationMs, formatDuration, playerStats, fem, playerXp, levelFor, rankTitle, participants, isParticipant, confirmedList, confirmNeed,
+  RELATIONS, typeOf, playersFrom, missionsFrom, missionStatus, durationMs, formatDuration, playerStats, fem, playerXp, levelFor, rankTitle, participants, isParticipant, confirmedList, confirmNeed, rewardStatus,
   CONFIG_ID, GIVER_ID,
 } from './missions.js';
 import { fetchPublicKey } from './push.js';
@@ -139,7 +139,13 @@ function renderRows() {
       el('td', null, formatTime(m.createdAt)),
       el('td', null, m.doneAt ? formatTime(m.doneAt) : '—'),
       el('td', null, formatDuration(durationMs(m))),
-      el('td', 'h-reward', m.reward || '—'),
+      (() => {
+        const td = el('td', 'h-reward', m.reward || '—');
+        const rs = rewardStatus(m);
+        if (rs === 'given') td.append(el('small', null, `✅ předáno ${formatTime(m.rewardGivenAt)}`));
+        if (rs === 'pending') td.append(el('small', null, '⏳ čeká na předání'));
+        return td;
+      })(),
     ];
     const status = el('td');
     status.append(el('span', `status ${st}`, STATUS_LABEL[st]));

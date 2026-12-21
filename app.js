@@ -8,6 +8,7 @@ import {
 } from './push.js';
 import {
   MISSION_TYPES, PRESETS, RELATIONS, LEVELS, XP_BASE, XP_ON_TIME, XP_FAST, XP_SELF, missionXp, playerXp, levelFor, rankTitle,
+  rewardStatus, rewardsFor, rewardGivenPatch,
   participants, isParticipant, confirmNeed, confirmedList, creditedPlayers, confirmPatch, acknowledgePatch, reopenPatch, typeOf, sortMissions, stats, navUrl, formatDue, todayISO,
   hasLocation, playersFrom, missionsFrom, fem, parseList, listKey, splitItems, missionList, CONFIG_ID, GIVER_ID, mergeSubscription, removeEndpoints,
 } from './missions.js';
@@ -102,6 +103,7 @@ function visibleMissions() {
   const me = myPlayerId();
   const live = allMissions.filter((m) => !m.deleted);
   if (view === 'given') return live.filter((m) => m.createdBy === me);
+  if (view === 'rewards') return [];
   if (view === 'all') {
     return live.filter((m) => participants(m).some((id) => !playerById(id)?.deleted));
   }
@@ -178,9 +180,11 @@ $('#role-new').addEventListener('click', () => openProfile(null, { pickAfter: tr
 
 document.querySelectorAll('#view-tabs [data-view]').forEach((b) => {
   b.addEventListener('click', () => {
+    const wasRewards = view === 'rewards';
     view = b.dataset.view;
     localStorage.setItem(VIEW_KEY, view);
     render();
+    if (wasRewards && view !== 'rewards') map?.invalidate(); // mapa byla skrytá
   });
 });
 
@@ -343,7 +347,10 @@ function render() {
 
   $('#active-list').replaceChildren(...active.map(missionItem));
   $('#active-empty').hidden = active.length > 0;
+  $('#app').classList.toggle('rewards-mode', view === 'rewards');
+  renderRewards();
   $('#active-empty').textContent = {
+    rewards: '',
     mine: 'Zatím pro tebe žádná mise. Čekej na zadání… nebo nějakou zadej ostatním!',
     given: 'Zatím jsi nikomu nic nezadal. Klepni na „＋ Nová mise“.',
     all: 'Žádná aktivní mise.',
@@ -366,6 +373,109 @@ function render() {
   }
   if ($('#players').open) renderPlayersList();
 }
+
+// ---------- odměny ----------
+
+const shortDate = (ms) => new Date(ms).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' });
+
+function rewardItem(m, kind) {
+  const t = typeOf(m.type);
+  const li = document.createElement('li');
+  li.className = `reward-item ${kind}${m.deleted ? ' gone' : ''}`;
+  li.style.setProperty('--c', t.color);
+  const icon = document.createElement('span');
+  icon.className = 'ri-icon';
+  icon.textContent = t.icon;
+  const txt = document.createElement('span');
+  txt.className = 'ri-text';
+  const b = document.createElement('b');
+  b.textContent = m.title;
+  const rw = document.createElement('span');
+  rw.className = 'ri-reward';
+  rw.textContent = `🎁 ${m.reward}`;
+  const sm = document.createElement('small');
+  const creator = playerById(m.createdBy);
+  const info = [];
+  if (kind === 'give') info.push(`pro ${namesOf(participants(m))}`);
+  else if (kind === 'get') info.push(`${fem(creator, 'zadal', 'zadala')} ${playerName(creator)}`);
+  else info.push(m.createdBy === myPlayerId() ? `pro ${namesOf(participants(m))}` : `${fem(creator, 'zadal', 'zadala')} ${playerName(creator)}`);
+  if (m.doneAt) info.push(`splněno ${shortDate(m.doneAt)}`);
+  if (kind === 'given' && m.rewardGivenAt) info.push(`předáno ${shortDate(m.rewardGivenAt)}`);
+  sm.textContent = info.join(' · ');
+  txt.append(b, rw, sm);
+  li.append(icon, txt);
+  if (kind === 'give') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'small primary';
+    btn.textContent = '🎁 Předáno';
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      markRewardGiven(m);
+    });
+    li.append(btn);
+  }
+  if (!m.deleted) li.addEventListener('click', () => openCard(m.id));
+  return li;
+}
+
+function renderRewards() {
+  const r = rewardsFor(allMissions, myPlayerId());
+  const waiting = r.toGive.length + r.toGet.length;
+  $('#rewards-badge').textContent = waiting;
+  $('#rewards-badge').hidden = !waiting;
+  if (view !== 'rewards') return;
+  $('#rw-give').replaceChildren(...r.toGive.map((m) => rewardItem(m, 'give')));
+  $('#rw-give-empty').hidden = r.toGive.length > 0;
+  $('#rw-get').replaceChildren(...r.toGet.map((m) => rewardItem(m, 'get')));
+  $('#rw-get-empty').hidden = r.toGet.length > 0;
+  $('#rw-given').replaceChildren(...r.given.map((m) => rewardItem(m, 'given')));
+  $('#rw-given-count').textContent = r.given.length ? `(${r.given.length})` : '';
+  $('#rw-given-section').hidden = !r.given.length;
+}
+
+function renderCardReward(m) {
+  const st = rewardStatus(m);
+  const box = $('#card-reward-state');
+  box.hidden = !st;
+  if (!st) return;
+  const can = canManage(m);
+  if (st === 'given') {
+    const by = playerById(m.rewardGivenBy);
+    $('#card-reward-text').textContent = `✅ Odměna předána ${shortDate(m.rewardGivenAt)}${by ? ` (${playerName(by)})` : ''}`;
+  } else {
+    $('#card-reward-text').textContent = '⏳ Odměna čeká na předání';
+  }
+  $('#card-reward-give').hidden = st !== 'pending' || !can;
+  $('#card-reward-undo').hidden = st !== 'given' || !can;
+}
+
+function markRewardGiven(m) {
+  const me = myPlayerId();
+  const meP = playerById(me);
+  run(store.update(m.id, rewardGivenPatch(me)));
+  toast(`🎁 Odměna „${m.reward}“ předána`);
+  participants(m).filter((id) => id !== me).forEach((id) => {
+    const p = playerById(id);
+    if (p) {
+      notify(p.id, p.push, {
+        title: `🎁 Odměna předána: ${m.reward}`,
+        body: `${m.title} · ${fem(meP, 'předal', 'předala')} ${playerName(meP)}`,
+        missionId: m.id,
+      });
+    }
+  });
+}
+
+$('#card-reward-give').addEventListener('click', () => {
+  const m = allMissions.find((x) => x.id === openId);
+  if (m) markRewardGiven(m);
+});
+
+$('#card-reward-undo').addEventListener('click', () => {
+  const m = allMissions.find((x) => x.id === openId);
+  if (m && confirm('Vrátit odměnu mezi nepředané?')) run(store.update(m.id, { rewardGivenAt: null, rewardGivenBy: null }));
+});
 
 // ---------- karta mise ----------
 
@@ -394,6 +504,7 @@ function fillCard(m) {
   $('#card-place').textContent = m.place || (hasLocation(m) ? 'Na mapě' : '');
   $('#card-place-row').hidden = !hasLocation(m);
   $('#card-reward').textContent = m.reward || '—';
+  renderCardReward(m);
   const url = navUrl(m);
   $('#card-nav').hidden = !url || m.done;
   if (url) $('#card-nav').href = url;
